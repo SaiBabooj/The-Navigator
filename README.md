@@ -44,7 +44,7 @@ Each feature module is fully independent (own package, own pubspec) so future de
 - **Place search:** OpenStreetMap Nominatim (debounced), results added as trip stops.
 - **Trip planning:** stops are routed with the OSRM demo server; the route stores geometry plus precomputed turn-by-turn steps for later offline navigation.
 - **Saved trips:** stored on device with Drift (SQLite); load a saved trip back onto the map.
-- **Offline maps:** frame an area on screen and download it as a MapLibre offline region. MapLibre needs the style by URL; since the repo is private, `kParchmentStyleUrl` mirrors `parchment_style.json` through a secret gist (update the gist when the asset changes). Stored areas can be reviewed by size and deleted.
+- **Offline maps:** frame an area on screen and download it as a MapLibre offline region. MapLibre needs the style by URL, so `kParchmentStyleUrl` points at the bundled `parchment_style.json` in this public repo (`main` branch) — push asset changes before testing downloads. Stored areas can be reviewed by size and deleted.
 - Android builds need **JDK 21** (MapLibre Android SDK requirement); set `JAVA_HOME` to a JDK 21 install before building.
 
 ## Development
