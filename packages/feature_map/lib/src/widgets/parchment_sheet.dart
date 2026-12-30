@@ -1,7 +1,8 @@
 import 'package:core_ui/core_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Opens a parchment-styled modal sheet that respects the keyboard.
+/// Opens a parchment-styled modal sheet that respects the keyboard and
+/// stays comfortably readable on tablets and in landscape.
 Future<T?> showParchmentSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -16,8 +17,14 @@ Future<T?> showParchmentSheet<T>({
       return Padding(
         padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: media.size.height * 0.85),
-          child: ParchmentSheetFrame(child: builder(sheetContext)),
+          constraints: BoxConstraints(maxHeight: media.size.height * 0.86),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: ParchmentSheetFrame(child: builder(sheetContext)),
+            ),
+          ),
         ),
       );
     },
@@ -29,39 +36,46 @@ class ParchmentSheetFrame extends StatelessWidget {
 
   final Widget child;
 
+  static const _radius = BorderRadius.vertical(top: Radius.circular(26));
+
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        color: NavColors.parchmentLight,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: _radius,
         border: Border(
           top: BorderSide(color: NavColors.sepiaInk, width: 1.6),
           left: BorderSide(color: NavColors.sepiaInk, width: 1.2),
           right: BorderSide(color: NavColors.sepiaInk, width: 1.2),
         ),
         boxShadow: [
-          BoxShadow(color: Color(0x404A3620), offset: Offset(0, -6), blurRadius: 18),
+          BoxShadow(color: Color(0x524A3620), offset: Offset(0, -8), blurRadius: 26, spreadRadius: -4),
         ],
       ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 10, bottom: 6),
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: NavColors.sepiaInkFaint,
-                  borderRadius: BorderRadius.circular(2),
+      child: ClipRRect(
+        borderRadius: _radius,
+        child: ParchmentBackground(
+          showVignette: false,
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 10, bottom: 4),
+                  child: Container(
+                    width: 46,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: NavColors.sepiaInkFaint.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
                 ),
-              ),
+                Flexible(child: child),
+              ],
             ),
-            Flexible(child: child),
-          ],
+          ),
         ),
       ),
     );
@@ -87,9 +101,18 @@ class ParchmentSheetHeader extends StatelessWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 2, 8, 8),
+          padding: const EdgeInsets.fromLTRB(20, 4, 14, 10),
           child: Row(
             children: [
+              Container(
+                width: 4,
+                height: 34,
+                margin: const EdgeInsets.only(right: 12),
+                decoration: BoxDecoration(
+                  color: NavColors.rust,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -103,16 +126,22 @@ class ParchmentSheetHeader extends StatelessWidget {
                 ),
               ),
               if (trailing != null) trailing!,
-              if (showClose)
-                IconButton(
+              if (showClose) ...[
+                if (trailing != null) const SizedBox(width: 4),
+                PressableIcon(
+                  icon: Icons.close,
                   tooltip: 'Close',
                   onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.close, color: NavColors.sepiaInk),
+                  size: 20,
                 ),
+              ],
             ],
           ),
         ),
-        const Divider(color: NavColors.inkLineStrong, height: 1),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 20),
+          child: EngravedDivider(width: double.infinity),
+        ),
       ],
     );
   }

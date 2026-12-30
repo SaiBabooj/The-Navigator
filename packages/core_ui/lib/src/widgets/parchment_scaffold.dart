@@ -1,8 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../colors.dart';
+import '../typography.dart';
+import 'engraved_divider.dart';
+import 'parchment_backdrop.dart';
 
-/// Parchment page background with a soft aged gradient and optional title band.
+/// Parchment page background with an aged gradient, fibre grain, an optional
+/// title band and an ornamental rule.
 class ParchmentScaffold extends StatelessWidget {
   const ParchmentScaffold({
     super.key,
@@ -21,31 +25,23 @@ class ParchmentScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(-0.2, -0.5),
-          radius: 1.4,
-          colors: [NavColors.parchmentLight, NavColors.parchment, NavColors.parchmentDark],
-          stops: [0.0, 0.62, 1.0],
-        ),
-      ),
+    return ParchmentBackground(
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (title != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                padding: const EdgeInsets.fromLTRB(20, 10, 16, 6),
                 child: Row(
                   children: [
                     if (showBack)
                       Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: IconButton(
-                          onPressed: () => Navigator.of(context).maybePop(),
-                          icon: const Icon(Icons.arrow_back, color: NavColors.sepiaInk),
+                        padding: const EdgeInsets.only(right: 6),
+                        child: PressableIcon(
+                          icon: Icons.arrow_back,
                           tooltip: 'Back',
+                          onPressed: () => Navigator.of(context).maybePop(),
                         ),
                       ),
                     Expanded(
@@ -57,9 +53,15 @@ class ParchmentScaffold extends StatelessWidget {
                             style: Theme.of(context).textTheme.displayMedium,
                           ),
                           if (subtitle != null)
-                            Text(
-                              subtitle!.toUpperCase(),
-                              style: Theme.of(context).textTheme.labelSmall,
+                            Padding(
+                              padding: const EdgeInsets.only(top: 1),
+                              child: Text(
+                                subtitle!.toUpperCase(),
+                                style: NavTypography.accentLabel.copyWith(
+                                  fontSize: 11,
+                                  color: NavColors.sepiaInkSoft,
+                                ),
+                              ),
                             ),
                         ],
                       ),
@@ -71,12 +73,53 @@ class ParchmentScaffold extends StatelessWidget {
             if (title != null)
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20),
-                child: Divider(color: NavColors.inkLineStrong),
+                child: EngravedDivider(width: double.infinity),
               ),
             Expanded(child: child),
           ],
         ),
       ),
     );
+  }
+}
+
+/// Rounded square icon button used for page chrome (back, close, delete).
+class PressableIcon extends StatelessWidget {
+  const PressableIcon({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.tooltip,
+    this.color = NavColors.sepiaInk,
+    this.background = NavColors.inkLine,
+    this.size = 22,
+  });
+
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final String? tooltip;
+  final Color color;
+  final Color background;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final button = Material(
+      color: background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: color.withValues(alpha: 0.25), width: 1.1),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.all(9),
+          child: Icon(icon, size: size, color: color),
+        ),
+      ),
+    );
+    if (tooltip == null) return button;
+    return Tooltip(message: tooltip!, child: button);
   }
 }

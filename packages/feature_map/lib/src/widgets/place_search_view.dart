@@ -49,7 +49,7 @@ class _PlaceSearchViewState extends ConsumerState<PlaceSearchView> {
             decoration: InputDecoration(
               hintText: 'Search town, landmark or address',
               hintStyle: NavTypography.bodyMedium.copyWith(color: NavColors.sepiaInkFaint),
-              prefixIcon: const Icon(Icons.search, color: NavColors.sepiaInkSoft),
+              prefixIcon: const Icon(Icons.search, color: NavColors.sepiaInk),
               suffixIcon: state.query.isEmpty
                   ? null
                   : IconButton(
@@ -61,24 +61,30 @@ class _PlaceSearchViewState extends ConsumerState<PlaceSearchView> {
                       icon: const Icon(Icons.close, color: NavColors.sepiaInkSoft, size: 20),
                     ),
               filled: true,
-              fillColor: NavColors.parchment,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              fillColor: NavColors.parchment.withValues(alpha: 0.8),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(4),
-                borderSide: const BorderSide(color: NavColors.sepiaInkSoft, width: 1.4),
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: NavColors.inkLineStrong, width: 1.3),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(4),
-                borderSide: const BorderSide(color: NavColors.sepiaInk, width: 2),
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: NavColors.sepiaInk, width: 1.8),
               ),
             ),
           ),
         ),
         if (state.loading)
-          const LinearProgressIndicator(
-            minHeight: 2,
-            color: NavColors.rust,
-            backgroundColor: NavColors.inkLine,
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: ClipRRect(
+              borderRadius: BorderRadius.all(Radius.circular(3)),
+              child: LinearProgressIndicator(
+                minHeight: 3,
+                color: NavColors.rust,
+                backgroundColor: NavColors.inkLine,
+              ),
+            ),
           ),
         Expanded(child: _buildResults(state)),
       ],
@@ -102,31 +108,49 @@ class _PlaceSearchViewState extends ConsumerState<PlaceSearchView> {
       );
     }
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(12, 2, 12, 18),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 22),
       itemCount: state.results.length,
-      separatorBuilder: (_, __) => const Divider(color: NavColors.inkLine),
+      separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final place = state.results[index];
-        return Material(
-          color: Colors.transparent,
-          child: ListTile(
-            leading: const Icon(Icons.place_outlined, color: NavColors.rust),
-            title: Text(
-              place.name,
-              style: NavTypography.bodyLarge,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+        return FadeSlideIn(
+          delay: Duration(milliseconds: 35 * (index.clamp(0, 6))),
+          child: Material(
+            color: NavColors.parchment.withValues(alpha: 0.72),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: NavColors.inkLineStrong, width: 1),
             ),
-            subtitle: place.address == null
-                ? null
-                : Text(
-                    place.address!,
-                    style: NavTypography.caption,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-            onTap: () => widget.onSelected(place),
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              contentPadding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+              leading: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: NavColors.rust.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.place_outlined, color: NavColors.rust, size: 21),
+              ),
+              title: Text(
+                place.name,
+                style: NavTypography.bodyLarge,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: place.address == null
+                  ? null
+                  : Text(
+                      place.address!,
+                      style: NavTypography.caption,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+              trailing: const Icon(Icons.chevron_right, color: NavColors.sepiaInkSoft),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              onTap: () => widget.onSelected(place),
+            ),
           ),
         );
       },
@@ -148,8 +172,16 @@ class _SearchMessage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 40, color: NavColors.sepiaInkFaint),
-            const SizedBox(height: 10),
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: NavColors.sepiaInk.withValues(alpha: 0.06),
+              ),
+              child: Icon(icon, size: 30, color: NavColors.sepiaInkFaint),
+            ),
+            const SizedBox(height: 12),
             Text(text, textAlign: TextAlign.center, style: NavTypography.bodySmall),
           ],
         ),

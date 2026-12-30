@@ -1,6 +1,7 @@
 import 'package:core_ui/core_ui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Root shell with the four module tabs. Each module stays independently routed.
 class HomeShell extends StatelessWidget {
@@ -18,14 +19,18 @@ class HomeShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: NavColors.parchment,
       body: navigationShell,
       bottomNavigationBar: _ParchmentNavBar(
         currentIndex: navigationShell.currentIndex,
         destinations: _destinations,
-        onSelected: (index) => navigationShell.goBranch(
-          index,
-          initialLocation: index == navigationShell.currentIndex,
-        ),
+        onSelected: (index) {
+          HapticFeedback.selectionClick();
+          navigationShell.goBranch(
+            index,
+            initialLocation: index == navigationShell.currentIndex,
+          );
+        },
       ),
     );
   }
@@ -44,29 +49,49 @@ class _ParchmentNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: NavColors.parchmentLight,
-        border: Border(top: BorderSide(color: NavColors.sepiaInk, width: 1.6)),
-        boxShadow: [
-          BoxShadow(color: Color(0x1F4A3620), offset: Offset(0, -4), blurRadius: 12),
-        ],
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        12,
+        0,
+        12,
+        MediaQuery.paddingOf(context).bottom.clamp(8.0, 24.0).toDouble(),
       ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 66,
-          child: Row(
-            children: [
-              for (var i = 0; i < destinations.length; i++)
-                Expanded(
-                  child: _NavTab(
-                    destination: destinations[i],
-                    selected: i == currentIndex,
-                    onTap: () => onSelected(i),
-                  ),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: NavColors.sepiaInk, width: 1.4),
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [NavColors.parchmentLight, NavColors.parchment],
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x404A3620),
+                  offset: Offset(0, 6),
+                  blurRadius: 18,
+                  spreadRadius: -6,
                 ),
-            ],
+                BoxShadow(color: Color(0x384A3620), offset: Offset(0, 2), blurRadius: 0),
+              ],
+            ),
+            padding: const EdgeInsets.all(5),
+            child: Row(
+              children: [
+                for (var i = 0; i < destinations.length; i++)
+                  Expanded(
+                    child: _NavTab(
+                      destination: destinations[i],
+                      selected: i == currentIndex,
+                      onTap: () => onSelected(i),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -83,40 +108,77 @@ class _NavTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? NavColors.sepiaInk : NavColors.sepiaInkFaint;
+    final color = selected ? NavColors.parchmentLight : NavColors.sepiaInkSoft;
     return Semantics(
       button: true,
       selected: selected,
       label: destination.label,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOut,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-              decoration: BoxDecoration(
-                color: selected ? NavColors.ochre.withValues(alpha: 0.35) : Colors.transparent,
-                borderRadius: BorderRadius.circular(3),
-                border: selected
-                    ? Border.all(color: NavColors.ochreDeep, width: 1)
-                    : null,
+      child: PressScale(
+        scale: 0.95,
+        child: AnimatedContainer(
+          duration: NavMotion.medium,
+          curve: NavMotion.enter,
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(17),
+            gradient: selected
+                ? const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF5A4227), NavColors.sepiaInk, Color(0xFF3A2A18)],
+                  )
+                : null,
+            boxShadow: selected
+                ? const [
+                    BoxShadow(
+                      color: Color(0x404A3620),
+                      offset: Offset(0, 3),
+                      blurRadius: 8,
+                      spreadRadius: -2,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(17),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedSwitcher(
+                    duration: NavMotion.medium,
+                    switchInCurve: NavMotion.pop,
+                    transitionBuilder: (child, animation) => ScaleTransition(
+                      scale: Tween<double>(begin: 0.8, end: 1).animate(animation),
+                      child: FadeTransition(opacity: animation, child: child),
+                    ),
+                    child: Icon(
+                      selected ? destination.activeIcon : destination.icon,
+                      key: ValueKey(selected),
+                      size: 23,
+                      color: color,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    destination.label.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.fade,
+                    softWrap: false,
+                    style: NavTypography.caption.copyWith(
+                      color: color,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      fontSize: 11,
+                      letterSpacing: 0.7,
+                      height: 1.1,
+                    ),
+                  ),
+                ],
               ),
-              child: Icon(selected ? destination.activeIcon : destination.icon, size: 24, color: color),
             ),
-            const SizedBox(height: 3),
-            Text(
-              destination.label.toUpperCase(),
-              style: NavTypography.caption.copyWith(
-                color: color,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                fontSize: 12,
-                letterSpacing: 0.8,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

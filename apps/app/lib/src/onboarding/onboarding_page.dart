@@ -1,7 +1,7 @@
 import 'package:core_ui/core_ui.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../providers.dart';
 
@@ -31,7 +31,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
   void _next() {
     if (_index < _pageCount - 1) {
-      _controller.nextPage(duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
+      _controller.nextPage(duration: NavMotion.medium, curve: NavMotion.enter);
     } else {
       _finish();
     }
@@ -54,53 +54,81 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (var i = 0; i < _pageCount; i++)
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        width: i == _index ? 22 : 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: i == _index ? NavColors.sepiaInk : NavColors.parchmentShade,
-                          borderRadius: BorderRadius.circular(2),
+            padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < _pageCount; i++)
+                        AnimatedContainer(
+                          duration: NavMotion.medium,
+                          curve: NavMotion.enter,
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          width: i == _index ? 26 : 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: i == _index ? NavColors.sepiaInk : NavColors.parchmentShade,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
                         ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    if (_index < _pageCount - 1)
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      if (_index < _pageCount - 1)
+                        Expanded(
+                          child: NavButton(
+                            label: 'Skip',
+                            variant: NavButtonVariant.ghost,
+                            onPressed: _finish,
+                          ),
+                        )
+                      else
+                        const Spacer(),
+                      const SizedBox(width: 12),
                       Expanded(
+                        flex: 2,
                         child: NavButton(
-                          label: 'Skip',
-                          variant: NavButtonVariant.ghost,
-                          onPressed: _finish,
+                          label: _index == _pageCount - 1 ? 'Start the Ride' : 'Next',
+                          icon: _index == _pageCount - 1 ? Icons.two_wheeler : Icons.arrow_forward,
+                          onPressed: _next,
                         ),
-                      )
-                    else
-                      const Spacer(),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 2,
-                      child: NavButton(
-                        label: _index == _pageCount - 1 ? 'Start the Ride' : 'Next',
-                        icon: _index == _pageCount - 1 ? Icons.two_wheeler : null,
-                        onPressed: _next,
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _StepScroll extends StatelessWidget {
+  const _StepScroll({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+              child: child,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -111,24 +139,60 @@ class _WelcomeStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 28),
+    return _StepScroll(
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          CompassMark(size: 150),
-          SizedBox(height: 24),
-          Text('The Navigator', style: NavTypography.displayLarge, textAlign: TextAlign.center),
-          SizedBox(height: 8),
-          Text('CHARTS FOR THE OPEN ROAD', style: NavTypography.accentLabel, textAlign: TextAlign.center),
-          SizedBox(height: 24),
-          EngravedDivider(width: 200),
-          SizedBox(height: 24),
-          Text(
-            'Built for bikers and road travellers. '
-            'Plan the ride, lead the group, and find fellow riders on the way.',
-            style: NavTypography.bodyLarge,
-            textAlign: TextAlign.center,
+          FadeSlideIn(
+            child: Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    NavColors.parchmentLight.withValues(alpha: 0.9),
+                    NavColors.ochre.withValues(alpha: 0.18),
+                    Colors.transparent,
+                  ],
+                  stops: const [0.35, 0.72, 1],
+                ),
+              ),
+              child: const CompassMark(size: 148),
+            ),
+          ),
+          const SizedBox(height: 20),
+          const FadeSlideIn(
+            delay: Duration(milliseconds: 70),
+            child: Column(
+              children: [
+                Text(
+                  'The Navigator',
+                  style: NavTypography.displayLarge,
+                  textAlign: TextAlign.center,
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'CHARTS FOR THE OPEN ROAD',
+                  style: NavTypography.accentLabel,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          const FadeSlideIn(
+            delay: Duration(milliseconds: 140),
+            child: EngravedDivider(width: 210),
+          ),
+          const SizedBox(height: 18),
+          const FadeSlideIn(
+            delay: Duration(milliseconds: 200),
+            child: Text(
+              'Built for bikers and road travellers. '
+              'Plan the ride, lead the group, and find fellow riders on the way.',
+              style: NavTypography.bodyLarge,
+              textAlign: TextAlign.center,
+            ),
           ),
         ],
       ),
@@ -148,32 +212,43 @@ class _ToolsStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+    return _StepScroll(
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
           const SectionHeader(title: 'Four Tools', caption: 'One for every stretch of road'),
-          const SizedBox(height: 20),
-          for (final (icon, name, blurb) in _tools)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: OrnamentalFrame(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Row(
-                  children: [
-                    Icon(icon, size: 32, color: NavColors.sepiaInk),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(name.toUpperCase(), style: NavTypography.labelLarge),
-                          Text(blurb, style: NavTypography.bodySmall),
-                        ],
+          const SizedBox(height: 16),
+          for (var i = 0; i < _tools.length; i++)
+            FadeSlideIn(
+              delay: Duration(milliseconds: 50 * i),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: OrnamentalFrame(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: NavColors.sepiaInk.withValues(alpha: 0.08),
+                          border: Border.all(color: NavColors.inkLineStrong, width: 1),
+                        ),
+                        child: Icon(_tools[i].$1, size: 24, color: NavColors.sepiaInk),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(_tools[i].$2.toUpperCase(), style: NavTypography.labelLarge),
+                            Text(_tools[i].$3, style: NavTypography.bodySmall),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -207,41 +282,50 @@ class _PermissionsStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+    return _StepScroll(
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SectionHeader(title: 'Before You Ride', caption: 'What the app will ask for and why'),
-          const SizedBox(height: 20),
-          for (final (icon, name, blurb) in _items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: NavColors.sepiaInk, width: 1.4),
-                      borderRadius: BorderRadius.circular(4),
+          const SizedBox(height: 16),
+          for (var i = 0; i < _items.length; i++)
+            FadeSlideIn(
+              delay: Duration(milliseconds: 50 * i),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF5A4227), NavColors.sepiaInk],
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: const [
+                          BoxShadow(color: Color(0x334A3620), offset: Offset(0, 2), blurRadius: 0),
+                        ],
+                      ),
+                      child: Icon(_items[i].$1, size: 24, color: NavColors.parchmentLight),
                     ),
-                    child: Icon(icon, size: 24, color: NavColors.sepiaInk),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(name.toUpperCase(), style: NavTypography.labelLarge),
-                        const SizedBox(height: 2),
-                        Text(blurb, style: NavTypography.bodySmall),
-                      ],
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_items[i].$2.toUpperCase(), style: NavTypography.labelLarge),
+                          const SizedBox(height: 2),
+                          Text(_items[i].$3, style: NavTypography.bodySmall),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           const SizedBox(height: 4),

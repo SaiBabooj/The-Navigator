@@ -60,16 +60,17 @@ class _PlanTripSheetState extends ConsumerState<PlanTripSheet> {
               : '${planner.places.length} stop${planner.places.length == 1 ? '' : 's'}',
           trailing: planner.places.isEmpty
               ? null
-              : IconButton(
+              : PressableIcon(
+                  icon: Icons.delete_sweep_outlined,
                   tooltip: 'Clear trip',
+                  color: NavColors.rust,
                   onPressed: () => ref.read(tripPlannerProvider.notifier).clear(),
-                  icon: const Icon(Icons.delete_sweep_outlined, color: NavColors.rust),
                 ),
         ),
         Flexible(
           child: ListView(
             shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
             children: [
               if (planner.places.isEmpty)
                 _EmptyStops(onAdd: () => setState(() => _searching = true))
@@ -78,18 +79,29 @@ class _PlanTripSheetState extends ConsumerState<PlanTripSheet> {
                   _StopTile(
                     index: i,
                     place: planner.places[i],
+                    isLast: i == planner.places.length - 1,
                     onRemove: () => ref.read(tripPlannerProvider.notifier).removePlaceAt(i),
                   ),
+                const SizedBox(height: 2),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
                     onPressed: () => setState(() => _searching = true),
-                    icon: const Icon(Icons.add_location_alt_outlined, color: NavColors.sepiaInk),
+                    style: TextButton.styleFrom(
+                      foregroundColor: NavColors.sepiaInk,
+                      backgroundColor: NavColors.sepiaInk.withValues(alpha: 0.07),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: const BorderSide(color: NavColors.inkLineStrong, width: 1),
+                      ),
+                    ),
+                    icon: const Icon(Icons.add_location_alt_outlined, color: NavColors.sepiaInk, size: 20),
                     label: const Text('ADD STOP', style: NavTypography.labelMedium),
                   ),
                 ),
               ],
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               ..._buildRouteSection(context, planner),
             ],
           ),
@@ -100,17 +112,25 @@ class _PlanTripSheetState extends ConsumerState<PlanTripSheet> {
 
   List<Widget> _buildRouteSection(BuildContext context, TripPlannerState planner) {
     if (planner.status == TripPlanStatus.routing) {
-      return const [
-        Row(
-          children: [
-            SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2.2, color: NavColors.rust),
-            ),
-            SizedBox(width: 12),
-            Text('Charting the route…', style: NavTypography.bodyMedium),
-          ],
+      return [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: NavColors.parchment.withValues(alpha: 0.7),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: NavColors.inkLineStrong, width: 1),
+          ),
+          child: const Row(
+            children: [
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2.2, color: NavColors.rust),
+              ),
+              SizedBox(width: 12),
+              Text('Charting the route…', style: NavTypography.bodyMedium),
+            ],
+          ),
         ),
       ];
     }
@@ -122,9 +142,21 @@ class _PlanTripSheetState extends ConsumerState<PlanTripSheet> {
         const SizedBox(height: 14),
         Row(
           children: [
-            Expanded(child: _Stat(label: 'Distance', value: formatDistance(route.distanceMeters))),
+            Expanded(
+              child: _Stat(
+                icon: Icons.route,
+                label: 'Distance',
+                value: formatDistance(route.distanceMeters),
+              ),
+            ),
             const SizedBox(width: 10),
-            Expanded(child: _Stat(label: 'Ride time', value: formatDuration(route.durationSeconds))),
+            Expanded(
+              child: _Stat(
+                icon: Icons.schedule,
+                label: 'Ride time',
+                value: formatDuration(route.durationSeconds),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 14),
@@ -133,9 +165,9 @@ class _PlanTripSheetState extends ConsumerState<PlanTripSheet> {
           icon: Icons.bookmark_add_outlined,
           onPressed: () => unawaited(_saveTrip(context, planner)),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
         const SectionHeader(title: 'Turn by turn', caption: 'Stored with the route for offline riding'),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         for (var i = 0; i < route.steps.length; i++)
           _StepTile(index: i, step: route.steps[i]),
       ];
@@ -148,7 +180,7 @@ class _PlanTripSheetState extends ConsumerState<PlanTripSheet> {
           decoration: BoxDecoration(
             color: NavColors.rust.withValues(alpha: 0.1),
             border: Border.all(color: NavColors.rust, width: 1.2),
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
             children: [
@@ -176,7 +208,7 @@ class _PlanTripSheetState extends ConsumerState<PlanTripSheet> {
             : null,
       ),
       if (planner.places.length < 2) ...[
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         const Text(
           'Add at least two stops to build a route.',
           style: NavTypography.caption,
@@ -234,21 +266,39 @@ class _SaveTripDialogState extends State<_SaveTripDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: NavColors.parchmentLight,
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: NavColors.sepiaInk, width: 1.6),
       ),
-      title: const Text('Save trip', style: NavTypography.accentTitle),
+      title: const Row(
+        children: [
+          Icon(Icons.bookmark_add_outlined, color: NavColors.rust, size: 22),
+          SizedBox(width: 8),
+          Text('Save trip', style: NavTypography.accentTitle),
+        ],
+      ),
       content: TextField(
         controller: _controller,
         autofocus: true,
         maxLength: 80,
         style: NavTypography.bodyMedium,
         textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           labelText: 'Trip name',
           labelStyle: NavTypography.caption,
           counterText: '',
+          filled: true,
+          fillColor: NavColors.parchment,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: NavColors.inkLineStrong, width: 1.3),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: NavColors.sepiaInk, width: 1.8),
+          ),
         ),
         onSubmitted: (value) => Navigator.of(context).pop(value),
       ),
@@ -257,8 +307,14 @@ class _SaveTripDialogState extends State<_SaveTripDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('CANCEL'),
         ),
-        TextButton(
+        FilledButton(
           onPressed: () => Navigator.of(context).pop(_controller.text),
+          style: FilledButton.styleFrom(
+            backgroundColor: NavColors.sepiaInk,
+            foregroundColor: NavColors.parchmentLight,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          ),
           child: const Text('SAVE'),
         ),
       ],
@@ -273,83 +329,38 @@ class _EmptyStops extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const Icon(Icons.add_road, size: 44, color: NavColors.sepiaInkFaint),
-        const SizedBox(height: 8),
-        const Text('Where are you riding?', style: NavTypography.bodyLarge, textAlign: TextAlign.center),
-        const SizedBox(height: 4),
-        const Text(
-          'Add towns, landmarks or addresses as stops, then build a turn-by-turn route.',
-          style: NavTypography.bodySmall,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 14),
-        NavButton(
-          label: 'Add first stop',
-          icon: Icons.add_location_alt_outlined,
-          onPressed: onAdd,
-        ),
-      ],
-    );
-  }
-}
-
-class _StopTile extends StatelessWidget {
-  const _StopTile({required this.index, required this.place, required this.onRemove});
-
-  final int index;
-  final TripPlace place;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
-        decoration: BoxDecoration(
-          color: NavColors.parchment,
-          border: Border.all(color: NavColors.inkLineStrong, width: 1),
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Row(
+    return FadeSlideIn(
+      child: OrnamentalFrame(
+        padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+        child: Column(
           children: [
             Container(
-              width: 28,
-              height: 28,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(color: NavColors.sepiaInk, shape: BoxShape.circle),
-              child: Text(
-                '${index + 1}',
-                style: NavTypography.labelMedium.copyWith(color: NavColors.parchmentLight),
+              width: 76,
+              height: 76,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: NavColors.sepiaInk.withValues(alpha: 0.07),
+                border: Border.all(color: NavColors.inkLineStrong, width: 1),
               ),
+              child: const Icon(Icons.add_road, size: 36, color: NavColors.sepiaInkSoft),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    place.name,
-                    style: NavTypography.labelLarge,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (place.address != null)
-                    Text(
-                      place.address!,
-                      style: NavTypography.caption,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                ],
-              ),
+            const SizedBox(height: 12),
+            const Text(
+              'Where are you riding?',
+              style: NavTypography.accentTitle,
+              textAlign: TextAlign.center,
             ),
-            IconButton(
-              tooltip: 'Remove stop',
-              onPressed: onRemove,
-              icon: const Icon(Icons.close, color: NavColors.sepiaInkSoft, size: 20),
+            const SizedBox(height: 6),
+            const Text(
+              'Add towns, landmarks or addresses as stops, then build a turn-by-turn route.',
+              style: NavTypography.bodySmall,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            NavButton(
+              label: 'Add first stop',
+              icon: Icons.add_location_alt_outlined,
+              onPressed: onAdd,
             ),
           ],
         ),
@@ -358,26 +369,162 @@ class _StopTile extends StatelessWidget {
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value});
+class _StopTile extends StatelessWidget {
+  const _StopTile({
+    required this.index,
+    required this.place,
+    required this.isLast,
+    required this.onRemove,
+  });
 
+  final int index;
+  final TripPlace place;
+  final bool isLast;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 30,
+            child: Column(
+              children: [
+                AnimatedContainer(
+                  duration: NavMotion.medium,
+                  width: index == 0 ? 30 : 26,
+                  height: index == 0 ? 30 : 26,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: index == 0 ? NavColors.rust : NavColors.sepiaInk,
+                    shape: BoxShape.circle,
+                    boxShadow: const [
+                      BoxShadow(color: Color(0x334A3620), offset: Offset(0, 2), blurRadius: 4),
+                    ],
+                  ),
+                  child: Text(
+                    '${index + 1}',
+                    style: NavTypography.labelMedium.copyWith(
+                      color: NavColors.parchmentLight,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      margin: const EdgeInsets.symmetric(vertical: 2),
+                      decoration: BoxDecoration(
+                        color: NavColors.sepiaInkSoft.withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(1),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: isLast ? 12 : 8),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+                decoration: BoxDecoration(
+                  color: NavColors.parchment.withValues(alpha: 0.72),
+                  border: Border.all(color: NavColors.inkLineStrong, width: 1),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            place.name,
+                            style: NavTypography.labelLarge,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (place.address != null)
+                            Text(
+                              place.address!,
+                              style: NavTypography.caption,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Remove stop',
+                      onPressed: onRemove,
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.close, color: NavColors.sepiaInkSoft, size: 20),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.icon, required this.label, required this.value});
+
+  final IconData icon;
   final String label;
   final String value;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
-        color: NavColors.parchment,
-        border: Border.all(color: NavColors.inkLineStrong, width: 1),
-        borderRadius: BorderRadius.circular(4),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [NavColors.parchmentLight, NavColors.parchment],
+        ),
+        border: Border.all(color: NavColors.inkLineStrong, width: 1.2),
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: const [
+          BoxShadow(color: Color(0x1F4A3620), offset: Offset(0, 2), blurRadius: 6, spreadRadius: -2),
+        ],
       ),
-      child: Column(
+      child: Row(
         children: [
-          Text(value, style: NavTypography.displaySmall),
-          const SizedBox(height: 2),
-          Text(label.toUpperCase(), style: NavTypography.caption),
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: NavColors.rust.withValues(alpha: 0.12),
+            ),
+            child: Icon(icon, size: 20, color: NavColors.rust),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value, style: NavTypography.displaySmall),
+                ),
+                Text(label.toUpperCase(), style: NavTypography.caption),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -393,28 +540,53 @@ class _StepTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 26,
+          Container(
+            width: 24,
+            height: 24,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: NavColors.sepiaInk.withValues(alpha: 0.08),
+              border: Border.all(color: NavColors.inkLineStrong, width: 1),
+            ),
             child: Text(
-              '${index + 1}.',
+              '${index + 1}',
               style: NavTypography.caption.copyWith(
                 fontWeight: FontWeight.w700,
-                color: NavColors.sepiaInkSoft,
+                color: NavColors.sepiaInk,
+                height: 1,
               ),
             ),
           ),
+          const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              step.instruction,
-              style: NavTypography.bodySmall.copyWith(color: NavColors.sepiaInk),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                step.instruction,
+                style: NavTypography.bodySmall.copyWith(color: NavColors.sepiaInk),
+              ),
             ),
           ),
           const SizedBox(width: 8),
-          Text(formatDistance(step.distanceMeters), style: NavTypography.caption),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: NavColors.inkLine,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                formatDistance(step.distanceMeters),
+                style: NavTypography.caption.copyWith(color: NavColors.sepiaInkSoft),
+              ),
+            ),
+          ),
         ],
       ),
     );
