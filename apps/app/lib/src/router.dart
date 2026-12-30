@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'onboarding/onboarding_page.dart';
 import 'providers.dart';
 import 'shell/home_shell.dart';
+import 'start/start_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final preferences = ref.watch(appPreferencesProvider);
@@ -18,12 +19,21 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/onboarding',
         builder: (context, state) => const OnboardingPage(),
       ),
+      GoRoute(
+        path: '/start',
+        builder: (context, state) => const StartPage(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) => HomeShell(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/map', builder: (context, state) => const MapPage()),
+              GoRoute(
+                path: '/map',
+                builder: (context, state) => MapPage(
+                  onBrandTap: () => context.push('/start'),
+                ),
+              ),
             ],
           ),
           StatefulShellBranch(

@@ -62,6 +62,30 @@ void main() {
     expect(prefs.getBool('onboarding_seen_v1'), isTrue);
   });
 
+  testWidgets('brand chip opens Start page and segments switch modules', (tester) async {
+    await _pumpApp(tester, onboardingSeen: true);
+
+    await tester.tap(find.text('THE NAVIGATOR'));
+    await tester.pumpAndSettle();
+    expect(find.text('START'), findsOneWidget);
+    expect(find.text('MAP'), findsOneWidget);
+    expect(find.text('NAVIGATOR'), findsOneWidget);
+    expect(find.text('QR SPACE'), findsOneWidget);
+    expect(find.text('REQUEST'), findsOneWidget);
+
+    await tester.tap(find.text('QR SPACE'));
+    await tester.pumpAndSettle();
+    expect(find.text('JOIN A RIDE IN ONE SCAN'), findsOneWidget);
+
+    await tester.tap(find.text('MAP'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('THE NAVIGATOR'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('REQUEST'));
+    await tester.pumpAndSettle();
+    expect(find.text('RIDERS NEAR YOU'), findsOneWidget);
+  });
+
   testWidgets('opens on Map when onboarding was already seen and switches modules',
       (tester) async {
     await _pumpApp(tester, onboardingSeen: true);

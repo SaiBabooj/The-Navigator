@@ -18,7 +18,11 @@ import 'widgets/saved_trips_sheet.dart';
 /// Map module entry point: full-bleed parchment map with parchment overlays
 /// for place search, trip planning, saved trips and offline regions.
 class MapPage extends ConsumerStatefulWidget {
-  const MapPage({super.key});
+  const MapPage({super.key, this.onBrandTap});
+
+  /// Called when the "THE NAVIGATOR" brand chip is tapped; wired by the app
+  /// shell to open the Start page.
+  final VoidCallback? onBrandTap;
 
   @override
   ConsumerState<MapPage> createState() => _MapPageState();
@@ -63,7 +67,10 @@ class _MapPageState extends ConsumerState<MapPage> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Align(alignment: Alignment.centerLeft, child: _BrandChip()),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: _BrandChip(onTap: widget.onBrandTap),
+                        ),
                         const SizedBox(height: 10),
                         _SearchBarButton(onTap: _openPlaceSearch),
                         AnimatedSize(
@@ -164,31 +171,53 @@ class _MapPageState extends ConsumerState<MapPage> {
 }
 
 class _BrandChip extends StatelessWidget {
-  const _BrandChip();
+  const _BrandChip({this.onTap});
+
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(7, 5, 14, 5),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [NavColors.parchmentLight, NavColors.parchment],
+    return PressScale(
+      enabled: onTap != null,
+      scale: 0.94,
+      child: Tooltip(
+        message: 'Open start page',
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [NavColors.parchmentLight, NavColors.parchment],
+            ),
+            border: Border.all(color: NavColors.sepiaInk, width: 1.2),
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: const [
+              BoxShadow(color: Color(0x334A3620), offset: Offset(0, 3), blurRadius: 8, spreadRadius: -3),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(30),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onTap,
+                child: const Padding(
+                  padding: EdgeInsets.fromLTRB(7, 5, 10, 5),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CompassMark(size: 22),
+                      SizedBox(width: 7),
+                      Text('THE NAVIGATOR', style: NavTypography.accentLabel),
+                      SizedBox(width: 2),
+                      Icon(Icons.expand_more, size: 18, color: NavColors.sepiaInkSoft),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
-        border: Border.all(color: NavColors.sepiaInk, width: 1.2),
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: const [
-          BoxShadow(color: Color(0x334A3620), offset: Offset(0, 3), blurRadius: 8, spreadRadius: -3),
-        ],
-      ),
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CompassMark(size: 22),
-          SizedBox(width: 7),
-          Text('THE NAVIGATOR', style: NavTypography.accentLabel),
-        ],
       ),
     );
   }
