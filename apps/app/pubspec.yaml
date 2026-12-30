@@ -1,0 +1,31 @@
+name: navigator_app
+description: The Navigator - companion app for bikers and road travellers.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.2
+  core_ui: ^0.1.0
+  core_services: ^0.1.0
+  feature_map: ^0.1.0
+  feature_navigator: ^0.1.0
+  feature_qrspace: ^0.1.0
+  feature_request: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  shared_preferences: ^2.3.2
+
+flutter:
+  uses-material-design: true

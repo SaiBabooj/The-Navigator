@@ -1,0 +1,18 @@
+name: the_navigator_workspace
+publish_to: none
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+workspace:
+  - apps/app
+  - packages/core_ui
+  - packages/core_services
+  - packages/feature_map
+  - packages/feature_navigator
+  - packages/feature_qrspace
+  - packages/feature_request
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+  melos: ^6.3.0
