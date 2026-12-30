@@ -19,5 +19,5 @@ jobs:
         run: flutter pub get
       - name: Analyze
         run: dart analyze
-      - name: Test app shell
-        run: flutter test apps/app
+      - name: Test app shell and features
+        run: flutter test apps/app packages/feature_map

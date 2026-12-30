@@ -1,6 +1,8 @@
 import 'package:core_services/core_services.dart';
+import 'package:feature_map/feature_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:navigator_app/src/app.dart';
 import 'package:navigator_app/src/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,7 +14,14 @@ Future<void> _pumpApp(WidgetTester tester, {required bool onboardingSeen}) async
   final preferences = await AppPreferences.load();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [appPreferencesProvider.overrideWithValue(preferences)],
+      overrides: [
+        appPreferencesProvider.overrideWithValue(preferences),
+        // The native map platform view cannot be created in the test harness.
+        mapCanvasBuilderProvider.overrideWithValue(
+          (context, {required onMapCreated, required onStyleLoaded}) =>
+              const ColoredBox(color: Color(0xFFF4E8C8)),
+        ),
+      ],
       child: const NavigatorApp(),
     ),
   );
@@ -39,7 +48,7 @@ void main() {
 
     await tester.tap(find.text('START THE RIDE'));
     await tester.pumpAndSettle();
-    expect(find.text('TRIP PLANNING & OFFLINE MAPS'), findsOneWidget);
+    expect(find.text('Search places, towns, landmarks'), findsOneWidget);
   });
 
   testWidgets('skip finishes onboarding and marks it seen', (tester) async {
@@ -48,7 +57,7 @@ void main() {
     await tester.tap(find.text('SKIP'));
     await tester.pumpAndSettle();
 
-    expect(find.text('TRIP PLANNING & OFFLINE MAPS'), findsOneWidget);
+    expect(find.text('Search places, towns, landmarks'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('onboarding_seen_v1'), isTrue);
   });
@@ -57,7 +66,10 @@ void main() {
       (tester) async {
     await _pumpApp(tester, onboardingSeen: true);
 
-    expect(find.text('TRIP PLANNING & OFFLINE MAPS'), findsOneWidget);
+    expect(find.text('Search places, towns, landmarks'), findsOneWidget);
+    expect(find.text('PLAN'), findsOneWidget);
+    expect(find.text('SAVED'), findsOneWidget);
+    expect(find.text('OFFLINE'), findsOneWidget);
 
     await tester.tap(find.text('NAVIGATOR'));
     await tester.pumpAndSettle();

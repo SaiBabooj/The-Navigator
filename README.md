@@ -31,12 +31,21 @@ Each feature module is fully independent (own package, own pubspec) so future de
 ## Build plan
 
 - [x] **Phase 0 — Foundation:** monorepo, CI, design system, app shell with 4 module tabs, onboarding/permissions primer
-- [ ] **Phase 1 — Map module:** MapLibre, place search, trip planning, offline region download
+- [x] **Phase 1 — Map module:** MapLibre parchment map, place search, trip planning, saved trips, offline region download
 - [ ] **Phase 2 — Navigator module:** auth, room create/join, realtime rider markers, minimal map HUD
 - [ ] **Phase 3 — QR Space:** QR generation + scanning + deep links
 - [ ] **Phase 4 — Request module:** opt-in visibility, nearby discovery, request/accept, chat + voicemail, safety controls
 - [ ] **Phase 5 — Offline resilience:** precomputed offline turn-by-turn, queued pings, BLE convoy presence proof of concept
 - [ ] **Phase 6 — Hardening & release:** startup performance, Play Store compliance, Android release, iOS port
+
+## Map module (Phase 1)
+
+- **Map canvas:** MapLibre GL with the parchment style (`packages/feature_map/assets/map/parchment_style.json`), rendered from OpenFreeMap vector tiles.
+- **Place search:** OpenStreetMap Nominatim (debounced), results added as trip stops.
+- **Trip planning:** stops are routed with the OSRM demo server; the route stores geometry plus precomputed turn-by-turn steps for later offline navigation.
+- **Saved trips:** stored on device with Drift (SQLite); load a saved trip back onto the map.
+- **Offline maps:** frame an area on screen and download it as a MapLibre offline region (the style URL is served from this repo's `main` branch, so pushes must stay on `main` for downloads to resolve). Stored areas can be reviewed by size and deleted.
+- Android builds need **JDK 21** (MapLibre Android SDK requirement); set `JAVA_HOME` to a JDK 21 install before building.
 
 ## Development
 
@@ -46,7 +55,10 @@ flutter pub get   # from repo root — resolves the whole workspace
 
 # quality gates
 dart analyze
-flutter test apps/app
+flutter test apps/app packages/feature_map
+
+# regenerate Drift code after changing the database schema
+cd packages/feature_map && dart run build_runner build
 
 # run the app (connect an Android device or start an emulator first)
 cd apps/app && flutter run
