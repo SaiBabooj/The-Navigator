@@ -32,7 +32,7 @@ Each feature module is fully independent (own package, own pubspec) so future de
 
 - [x] **Phase 0 — Foundation:** monorepo, CI, design system, app shell with 4 module tabs, onboarding/permissions primer
 - [x] **Phase 1 — Map module:** MapLibre parchment map, place search, trip planning, saved trips, offline region download
-- [ ] **Phase 2 — Navigator module:** auth, room create/join, realtime rider markers, minimal map HUD
+- [x] **Phase 2 — Navigator module:** auth, room create/join, realtime rider markers, minimal map HUD
 - [ ] **Phase 3 — QR Space:** QR generation + scanning + deep links
 - [ ] **Phase 4 — Request module:** opt-in visibility, nearby discovery, request/accept, chat + voicemail, safety controls
 - [ ] **Phase 5 — Offline resilience:** precomputed offline turn-by-turn, queued pings, BLE convoy presence proof of concept
