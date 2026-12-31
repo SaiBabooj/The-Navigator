@@ -47,6 +47,17 @@ Each feature module is fully independent (own package, own pubspec) so future de
 - **Offline maps:** frame an area on screen and download it as a MapLibre offline region. MapLibre needs the style by URL, so `kParchmentStyleUrl` points at the bundled `parchment_style.json` in this public repo (`main` branch) — push asset changes before testing downloads. Stored areas can be reviewed by size and deleted.
 - Android builds need **JDK 21** (MapLibre Android SDK requirement); set `JAVA_HOME` to a JDK 21 install before building.
 
+## Navigator module (Phase 2)
+
+- **Ride rooms:** anonymous Supabase auth; the host names the room and shares its 6-character code, riders join with the code. Host ends the ride; riders leave.
+- **Realtime:** Postgres changes on `rooms`, `room_members` and `rider_locations` stream the roster and live positions to every member. Tables and row-level security come from `supabase/migrations/0001_phase2_ride_rooms.sql`.
+- **Minimal map HUD:** MapLibre parchment canvas with rider markers (rust = you, forest = host, sepia = other riders), room code chip (tap to copy), rider count, roster with distance to you, GPS banner, and host End / rider Leave controls.
+- **Location:** `geolocator` position stream (high accuracy, 8 m filter), throttled to one publish every 2 s while in a room.
+- **Supabase setup (one-time, per project):**
+  1. Authentication → Sign In / Providers → **Anonymous sign-ins → ON**
+  2. SQL Editor → New query → paste and run `supabase/migrations/0001_phase2_ride_rooms.sql`
+- Project URL and publishable key sit in `apps/app/lib/src/supabase_config.dart`; override per build with `--dart-define=SUPABASE_URL=... --dart-define=SUPABASE_PUBLISHABLE_KEY=...`. Only the publishable client key belongs in the app — never the service_role key.
+
 ## Development
 
 ```bash
@@ -55,7 +66,7 @@ flutter pub get   # from repo root — resolves the whole workspace
 
 # quality gates
 dart analyze
-flutter test apps/app packages/feature_map
+flutter test apps/app packages/feature_map packages/feature_navigator
 
 # regenerate Drift code after changing the database schema
 cd packages/feature_map && dart run build_runner build

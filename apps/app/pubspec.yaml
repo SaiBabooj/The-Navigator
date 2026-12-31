@@ -20,6 +20,7 @@ dependencies:
   feature_navigator: ^0.1.0
   feature_qrspace: ^0.1.0
   feature_request: ^0.1.0
+  supabase_flutter: ^2.18.6
 
 dev_dependencies:
   flutter_test:
