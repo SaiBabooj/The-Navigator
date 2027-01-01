@@ -211,14 +211,17 @@ void main() {
       prefs: {'graphics_launch_animation_v1': true},
       settle: false,
     );
-    await tester.pump(const Duration(milliseconds: 900));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
 
     expect(find.text('TAP TO SKIP'), findsOneWidget);
     expect(find.text('THE NAVIGATOR'), findsWidgets);
 
     await tester.tap(find.text('TAP TO SKIP'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 220));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
     expect(find.text('TAP TO SKIP'), findsNothing);
 
@@ -236,7 +239,9 @@ void main() {
     await tester.pump();
     expect(find.text('TAP TO SKIP'), findsOneWidget);
 
-    await tester.pump(const Duration(milliseconds: 2700));
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     await tester.pumpAndSettle();
     expect(find.text('TAP TO SKIP'), findsNothing);
     expect(find.text('WHERE TO, RIDER?'), findsOneWidget);
