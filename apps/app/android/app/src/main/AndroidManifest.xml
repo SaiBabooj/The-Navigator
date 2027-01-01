@@ -5,6 +5,8 @@
     <!-- Live rider positions in ride rooms -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- Ride QR scanning in QR Space -->
+    <uses-permission android:name="android.permission.CAMERA"/>
     <application
         android:label="The Navigator"
         android:name="${applicationName}"
@@ -29,6 +31,13 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Ride invite deep links, e.g. thenavigator://join/ABC123 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="thenavigator" android:host="join"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

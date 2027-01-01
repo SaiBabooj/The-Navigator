@@ -9,13 +9,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fakes.dart';
 
 Finder _field(String label) => find.byWidgetPredicate(
-  (w) => w is TextField && w.decoration?.labelText == label,
-);
+      (w) => w is TextField && w.decoration?.labelText == label,
+    );
 
 Future<void> _pumpPage(
   WidgetTester tester, {
   required FakeRideRoomService service,
   required FakeLocationTracker tracker,
+  RoomQrBuilder? qrBuilder,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 1.0;
@@ -29,6 +30,7 @@ Future<void> _pumpPage(
         appPreferencesProvider.overrideWithValue(prefs),
         rideRoomServiceProvider.overrideWithValue(service),
         locationTrackerProvider.overrideWithValue(tracker),
+        roomQrBuilderProvider.overrideWithValue(qrBuilder),
         roomCanvasBuilderProvider.overrideWithValue(
           (context, {required onMapCreated, required onStyleLoaded}) =>
               const ColoredBox(color: Color(0xFFF4E8C8)),
@@ -202,5 +204,35 @@ void main() {
 
     expect(find.text('WHO IS RIDING'), findsOneWidget);
     expect(find.text('The host ended the ride'), findsOneWidget);
+  });
+
+  testWidgets('host opens the join QR sheet from the live HUD', (tester) async {
+    final service = FakeRideRoomService(
+      initialRiders: const [
+        Rider(userId: 'user-1', displayName: 'Arjun', role: 'host'),
+      ],
+    );
+    final tracker = FakeLocationTracker();
+    addTearDown(service.close);
+    addTearDown(tracker.close);
+    await _pumpPage(
+      tester,
+      service: service,
+      tracker: tracker,
+      qrBuilder: (context, {required code, roomName}) =>
+          Text('FAKE QR $code · $roomName'),
+    );
+
+    expect(find.byTooltip('Show join QR'), findsNothing);
+
+    await tester.enterText(_field('Room name'), 'Sunday coastal run');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(NavButton, 'CREATE ROOM'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Show join QR'), findsOneWidget);
+    await tester.tap(find.byTooltip('Show join QR'));
+    await tester.pumpAndSettle();
+    expect(find.text('FAKE QR ABC234 · Sunday coastal run'), findsOneWidget);
   });
 }

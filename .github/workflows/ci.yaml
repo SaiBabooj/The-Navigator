@@ -20,4 +20,4 @@ jobs:
       - name: Analyze
         run: dart analyze
       - name: Test app shell and features
-        run: flutter test apps/app packages/feature_map packages/feature_navigator
+        run: flutter test apps/app packages/feature_map packages/feature_navigator packages/feature_qrspace

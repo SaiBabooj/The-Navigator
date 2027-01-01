@@ -50,9 +50,7 @@ class _RoomLobbyState extends ConsumerState<RoomLobby> {
   Future<void> _createRoom() async {
     FocusScope.of(context).unfocus();
     _rememberRider();
-    await ref
-        .read(rideSessionProvider.notifier)
-        .createRoom(
+    await ref.read(rideSessionProvider.notifier).createRoom(
           roomName: _roomController.text,
           riderName: _riderController.text,
         );
@@ -272,7 +270,7 @@ class _RoomLobbyState extends ConsumerState<RoomLobby> {
                     padding: EdgeInsets.only(top: 16),
                     child: Text(
                       'Ride rooms broadcast live rider positions while the app '
-                      'stays open. QR joining arrives in Phase 3.',
+                      'stays open. Hosts can share a ride QR from the live map.',
                       style: NavTypography.caption,
                       textAlign: TextAlign.center,
                     ),
@@ -298,8 +296,7 @@ InputDecoration _fieldDecoration({
     hintText: hint,
     hintStyle: NavTypography.caption,
     counterText: '',
-    prefixIcon:
-        icon == null ? null : Icon(icon, color: NavColors.sepiaInkSoft),
+    prefixIcon: icon == null ? null : Icon(icon, color: NavColors.sepiaInkSoft),
     filled: true,
     fillColor: NavColors.parchment.withValues(alpha: 0.8),
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),

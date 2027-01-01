@@ -33,7 +33,7 @@ Each feature module is fully independent (own package, own pubspec) so future de
 - [x] **Phase 0 — Foundation:** monorepo, CI, design system, app shell with 4 module tabs, onboarding/permissions primer
 - [x] **Phase 1 — Map module:** MapLibre parchment map, place search, trip planning, saved trips, offline region download
 - [x] **Phase 2 — Navigator module:** auth, room create/join, realtime rider markers, minimal map HUD
-- [ ] **Phase 3 — QR Space:** QR generation + scanning + deep links
+- [x] **Phase 3 — QR Space:** QR generation + scanning + deep links
 - [ ] **Phase 4 — Request module:** opt-in visibility, nearby discovery, request/accept, chat + voicemail, safety controls
 - [ ] **Phase 5 — Offline resilience:** precomputed offline turn-by-turn, queued pings, BLE convoy presence proof of concept
 - [ ] **Phase 6 — Hardening & release:** startup performance, Play Store compliance, Android release, iOS port
@@ -58,6 +58,15 @@ Each feature module is fully independent (own package, own pubspec) so future de
   2. SQL Editor → New query → paste and run `supabase/migrations/0001_phase2_ride_rooms.sql`
 - Project URL and publishable key sit in `apps/app/lib/src/supabase_config.dart`; override per build with `--dart-define=SUPABASE_URL=... --dart-define=SUPABASE_PUBLISHABLE_KEY=...`. Only the publishable client key belongs in the app — never the service_role key.
 
+## QR Space module (Phase 3)
+
+- **Invite links:** every room code maps to `thenavigator://join/<CODE>` (`roomJoinLink` / `parseRideCode` in `packages/feature_qrspace/lib/src/qr_links.dart`). Web links ending `/join/<CODE>` (including `https://thenavigator.app/join/<CODE>`) are also understood.
+- **QR generation:** while hosting, the live Navigator HUD shows a QR button that opens `RoomQrCard` — a parchment bottom sheet with the ride QR (rendered by `qr_flutter`), the room code, and Copy invite link / Copy code buttons. `feature_navigator` stays decoupled via `roomQrBuilderProvider`, which the app overrides with `RoomQrCard`.
+- **QR scanning:** QR Space offers "Open scanner", which launches `mobile_scanner` (bundled ML Kit barcode scanning, CAMERA permission requested at runtime). Non-Navigator QR payloads are rejected with an inline notice; `CAMERA` permission is declared in `apps/app/android/app/src/main/AndroidManifest.xml`.
+- **Manual entry:** the same page accepts a typed 6-character room code as a fallback.
+- **Join flow:** scanned codes, typed codes and deep links all land on `/join/:code` (`JoinPage`), which shows the invite, lets the rider confirm their name, handles "already in this ride" / "in another ride" conflicts, and drops them onto the live HUD.
+- **Deep links:** Android intent-filter for scheme `thenavigator`, host `join`. GoRouter ignores the host of custom-scheme URIs, so the router's top-level `redirect` (`rideInviteRedirect`) maps `thenavigator://join/<CODE>` to `/join/<CODE>`.
+
 ## Development
 
 ```bash
@@ -66,7 +75,7 @@ flutter pub get   # from repo root — resolves the whole workspace
 
 # quality gates
 dart analyze
-flutter test apps/app packages/feature_map packages/feature_navigator
+flutter test apps/app packages/feature_map packages/feature_navigator packages/feature_qrspace
 
 # regenerate Drift code after changing the database schema
 cd packages/feature_map && dart run build_runner build

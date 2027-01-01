@@ -63,7 +63,8 @@ class _RoomHudState extends ConsumerState<RoomHud> {
     final map = _map;
     if (map == null || !_styleLoaded) return;
 
-    final desired = <String, ({double lat, double lng, String color, double radius})>{};
+    final desired =
+        <String, ({double lat, double lng, String color, double radius})>{};
     for (final rider in session.riders) {
       final loc = _locationForRider(rider, session);
       if (loc == null) continue;
@@ -224,6 +225,21 @@ class _RoomHudState extends ConsumerState<RoomHud> {
       );
   }
 
+  Future<void> _showRoomQr(RoomQrBuilder builder) async {
+    final room = ref.read(rideSessionProvider).room;
+    if (room == null) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => builder(
+        sheetContext,
+        code: room.code,
+        roomName: room.name,
+      ),
+    );
+  }
+
   Future<void> _confirmEndRide() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -271,6 +287,7 @@ class _RoomHudState extends ConsumerState<RoomHud> {
     final session = ref.watch(rideSessionProvider);
     if (session.room == null) return const SizedBox.shrink();
     final canvasBuilder = ref.watch(roomCanvasBuilderProvider);
+    final qrBuilder = ref.watch(roomQrBuilderProvider);
     final notifier = ref.read(rideSessionProvider.notifier);
 
     return Scaffold(
@@ -297,6 +314,9 @@ class _RoomHudState extends ConsumerState<RoomHud> {
                     child: _TopHudCard(
                       session: session,
                       onCopyCode: _copyCode,
+                      onShowQr: qrBuilder == null
+                          ? null
+                          : () => _showRoomQr(qrBuilder),
                     ),
                   ),
                 ),
@@ -396,10 +416,15 @@ BoxDecoration _hudDecoration({required double radius}) {
 }
 
 class _TopHudCard extends StatelessWidget {
-  const _TopHudCard({required this.session, required this.onCopyCode});
+  const _TopHudCard({
+    required this.session,
+    required this.onCopyCode,
+    required this.onShowQr,
+  });
 
   final RideSessionState session;
   final ValueChanged<String> onCopyCode;
+  final VoidCallback? onShowQr;
 
   @override
   Widget build(BuildContext context) {
@@ -458,8 +483,62 @@ class _TopHudCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
+          if (onShowQr != null) ...[
+            _QrActionButton(onTap: onShowQr!),
+            const SizedBox(width: 6),
+          ],
           _RiderCountPill(count: count),
         ],
+      ),
+    );
+  }
+}
+
+class _QrActionButton extends StatelessWidget {
+  const _QrActionButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      scale: 0.92,
+      child: Tooltip(
+        message: 'Show join QR',
+        child: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [NavColors.parchmentLight, NavColors.parchment],
+            ),
+            border: Border.all(color: NavColors.sepiaInk, width: 1.2),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x334A3620),
+                offset: Offset(0, 3),
+                blurRadius: 8,
+                spreadRadius: -3,
+              ),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: const Icon(
+                Icons.qr_code_2,
+                size: 19,
+                color: NavColors.sepiaInk,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

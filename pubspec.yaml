@@ -25,4 +25,4 @@ melos:
       exec: dart analyze
     test:
       description: Run the app and feature package tests.
-      exec: flutter test apps/app packages/feature_map
+      exec: flutter test apps/app packages/feature_map packages/feature_navigator packages/feature_qrspace

@@ -1,4 +1,6 @@
 import 'package:core_services/core_services.dart';
+import 'package:feature_navigator/feature_navigator.dart';
+import 'package:feature_qrspace/feature_qrspace.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -19,7 +21,13 @@ Future<void> main() async {
   }
   runApp(
     ProviderScope(
-      overrides: [appPreferencesProvider.overrideWithValue(preferences)],
+      overrides: [
+        appPreferencesProvider.overrideWithValue(preferences),
+        roomQrBuilderProvider.overrideWithValue(
+          (context, {required code, roomName}) =>
+              RoomQrCard(code: code, roomName: roomName),
+        ),
+      ],
       child: const NavigatorApp(),
     ),
   );

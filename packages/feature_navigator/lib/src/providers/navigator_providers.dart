@@ -27,6 +27,16 @@ typedef RoomCanvasBuilder = Widget Function(
   required VoidCallback onStyleLoaded,
 });
 
+typedef RoomQrBuilder = Widget Function(
+  BuildContext context, {
+  required String code,
+  String? roomName,
+});
+
+/// Builds the join-QR card shown from the host HUD. The app overrides this
+/// with feature_qrspace's `RoomQrCard`; null hides the QR action.
+final roomQrBuilderProvider = Provider<RoomQrBuilder?>((ref) => null);
+
 /// Builds the room HUD map canvas. Overridden in widget tests with a plain
 /// placeholder because the native platform view cannot be created in the
 /// test harness.

@@ -5,15 +5,33 @@ import 'package:feature_request/feature_request.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'join/join_page.dart';
 import 'onboarding/onboarding_page.dart';
 import 'providers.dart';
 import 'shell/home_shell.dart';
 import 'start/start_page.dart';
 
+/// Maps `thenavigator://join/ABC123` deep links onto the in-app join route.
+String? rideInviteRedirect(Uri uri) {
+  if (uri.scheme != kJoinLinkScheme) return null;
+  final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+  if (uri.host == kJoinLinkHost) {
+    final code = segments.isNotEmpty ? segments.last : null;
+    return code == null ? null : '/join/$code';
+  }
+  if (uri.host.isEmpty &&
+      segments.length == 2 &&
+      segments.first == kJoinLinkHost) {
+    return '/join/${segments.last}';
+  }
+  return null;
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
   final preferences = ref.watch(appPreferencesProvider);
   return GoRouter(
     initialLocation: preferences.hasSeenOnboarding ? '/map' : '/onboarding',
+    redirect: (context, state) => rideInviteRedirect(state.uri),
     routes: [
       GoRoute(
         path: '/onboarding',
@@ -23,8 +41,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/start',
         builder: (context, state) => const StartPage(),
       ),
+      GoRoute(
+        path: '/join/:code',
+        builder: (context, state) =>
+            JoinPage(code: state.pathParameters['code']!),
+      ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) => HomeShell(navigationShell: navigationShell),
+        builder: (context, state, navigationShell) =>
+            HomeShell(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(
             routes: [
@@ -38,17 +62,28 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/navigator', builder: (context, state) => const NavigatorPage()),
+              GoRoute(
+                path: '/navigator',
+                builder: (context, state) => const NavigatorPage(),
+              ),
             ],
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/qr-space', builder: (context, state) => const QrSpacePage()),
+              GoRoute(
+                path: '/qr-space',
+                builder: (context, state) => QrSpacePage(
+                  onJoinCode: (code) => context.push('/join/$code'),
+                ),
+              ),
             ],
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/request', builder: (context, state) => const RequestPage()),
+              GoRoute(
+                path: '/request',
+                builder: (context, state) => const RequestPage(),
+              ),
             ],
           ),
         ],
