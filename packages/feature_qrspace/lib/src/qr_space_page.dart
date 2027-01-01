@@ -55,7 +55,8 @@ class _QrSpacePageState extends State<QrSpacePage> {
     final builder = widget.scannerBuilder ??
         (BuildContext context, {required ValueChanged<String> onDetected}) =>
             QrScannerPage(onDetected: onDetected);
-    final code = await Navigator.of(context).push<String>(
+    // Root navigator so the camera view covers the shell's bottom tabs.
+    final code = await Navigator.of(context, rootNavigator: true).push<String>(
       MaterialPageRoute(
         builder: (routeContext) => builder(
           routeContext,
