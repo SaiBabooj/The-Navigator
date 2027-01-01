@@ -30,7 +30,7 @@ Each feature module is fully independent (own package, own pubspec) so future de
 
 ## Build plan
 
-- [x] **Phase 0 — Foundation:** monorepo, CI, design system, app shell with 4 module tabs, onboarding/permissions primer
+- [x] **Phase 0 — Foundation:** monorepo, CI, design system, app shell (Home hub + Map / Ride / Scan / Riders tabs), onboarding/permissions primer
 - [x] **Phase 1 — Map module:** MapLibre parchment map, place search, trip planning, saved trips, offline region download
 - [x] **Phase 2 — Navigator module:** auth, room create/join, realtime rider markers, minimal map HUD
 - [x] **Phase 3 — QR Space:** QR generation + scanning + deep links
@@ -66,6 +66,16 @@ Each feature module is fully independent (own package, own pubspec) so future de
 - **Manual entry:** the same page accepts a typed 6-character room code as a fallback.
 - **Join flow:** scanned codes, typed codes and deep links all land on `/join/:code` (`JoinPage`), which shows the invite, lets the rider confirm their name, handles "already in this ride" / "in another ride" conflicts, and drops them onto the live HUD.
 - **Deep links:** Android intent-filter for scheme `thenavigator`, host `join`. GoRouter ignores the host of custom-scheme URIs, so the router's top-level `redirect` (`rideInviteRedirect`) maps `thenavigator://join/<CODE>` to `/join/<CODE>`.
+
+## App shell, Home & Dune UI
+
+- **Home hub (`/home`):** the first screen after onboarding. A living dune horizon frames the rider greeting, a live-ride card when you're in a room (room name, code, rider count, return shortcut), four quick actions (Lead a ride, Join a ride, Plan a route, Nearby riders), and a local logbook of recent rides. Pull to refresh sweeps a sandstorm across the screen and refreshes the logbook.
+- **Tab order by rider intent:** Home → Map → Ride (Navigator rooms) → Scan (QR Space) → Riders (Phase 4 placeholder). The Start page and onboarding walkthrough mirror the same five surfaces.
+- **Dune visual language:** warmer parchment, leather ink, spice/ember accents and dune-sun highlights. `NavColors` in `packages/core_ui/lib/src/colors.dart` carries the palette (including new `duneSun`, `spice`, `ember`, `leather`, `night` tokens).
+- **Ambient FX (core_ui):** `DuneScene` paints parallax dune ridges, sky gradient, sun glow, wind streaks and dust motes; `LaunchCurtain` plays a finite ~2.6s cold-start reveal (tap to skip); `SandstormLayer` sweeps a dust curtain on key moments (finishing onboarding, pull-to-refresh). `NavFxScope` (backed by `navFxProvider`) lets Settings switch sand effects between Full / Subtle / Off, toggle sandstorms, and toggle the launch animation. Ambient loops stop entirely when sand is Off.
+- **Settings (`/settings`):** opened from the gear on Home. Controls graphics & motion, shows real runtime permission status for Location and Camera via the `thenavigator/system` MethodChannel (`MainActivity.kt`) with Allow / system settings actions, lists and clears ride history (tapping an entry reopens its invite), edits the saved rider name, and replays the welcome tour.
+- **Ride history:** `AppPreferences` stores the last 20 hosted/joined rooms (`ride_history_v1`) as encoded `RideHistoryEntry` records. `RideSessionController` writes a started entry when entering a room and stamps `endedAt` on leave, end-room, or host-ended notice — so Home and Settings show real rides rather than mock data.
+- **Tests:** the widget tests disable sand FX through mocked preferences so `pumpAndSettle` stays finite; FX-specific launch/sandstorm tests opt back in.
 
 ## Development
 
@@ -103,7 +113,7 @@ cd apps/app && flutter run
 
 ## Design language
 
-Aged parchment (`#E8D5A9`), sepia ink (`#4A3620`), ochre (`#B89B5E`), rust (`#A0452E`), forest (`#4F6F3E`) — antique cartography with compass-rose line art and ornamental frames. Typography is sized for glance-readability at speed.
+Sun-bleached parchment (`#EAD2A0` / `#F7EACB`), sepia ink (`#3C2A18`), ochre (`#C99C50`), rust/spice (`#B2491F` / `#C25A24`), dune sun (`#FFD58A`), ember (`#E39A4B`), leather (`#241910`), forest (`#4E6B3C`) — an antique chart warmed by a desert sunset, with compass-rose line art, ornamental frames and drifting dune/sand motion. Typography is sized for glance-readability at speed.
 
 ## Font licenses
 

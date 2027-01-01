@@ -76,7 +76,8 @@ class FadeSlideIn extends StatefulWidget {
   State<FadeSlideIn> createState() => _FadeSlideInState();
 }
 
-class _FadeSlideInState extends State<FadeSlideIn> with SingleTickerProviderStateMixin {
+class _FadeSlideInState extends State<FadeSlideIn>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _opacity;
   late final Animation<Offset> _offset;
@@ -88,7 +89,8 @@ class _FadeSlideInState extends State<FadeSlideIn> with SingleTickerProviderStat
     _controller = AnimationController(vsync: this, duration: widget.duration);
     final curved = CurvedAnimation(parent: _controller, curve: NavMotion.enter);
     _opacity = curved;
-    _offset = Tween<Offset>(begin: Offset(0, widget.rise), end: Offset.zero).animate(curved);
+    _offset = Tween<Offset>(begin: Offset(0, widget.rise), end: Offset.zero)
+        .animate(curved);
     if (widget.delay == Duration.zero) {
       _controller.forward();
     } else {

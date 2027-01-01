@@ -7,7 +7,11 @@ import '../typography.dart';
 
 /// Line-art compass rose used as the app's cartographic signature.
 class CompassMark extends StatelessWidget {
-  const CompassMark({super.key, this.size = 96, this.color = NavColors.sepiaInk});
+  const CompassMark({
+    super.key,
+    this.size = 96,
+    this.color = NavColors.sepiaInk,
+  });
 
   final double size;
   final Color color;
@@ -38,7 +42,11 @@ class _CompassPainter extends CustomPainter {
     final showLetters = radius >= 26;
 
     canvas.drawCircle(center, radius * 0.95, line);
-    canvas.drawCircle(center, radius * 0.87, line..strokeWidth = radius * 0.018);
+    canvas.drawCircle(
+      center,
+      radius * 0.87,
+      line..strokeWidth = radius * 0.018,
+    );
 
     // Degree ticks between the two rings.
     final tick = Paint()
@@ -104,7 +112,8 @@ class _CompassPainter extends CustomPainter {
           ),
           textDirection: TextDirection.ltr,
         )..layout();
-        final pos = center + Offset(math.cos(angle), math.sin(angle)) * radius * 0.755;
+        final pos =
+            center + Offset(math.cos(angle), math.sin(angle)) * radius * 0.755;
         painter.paint(
           canvas,
           pos - Offset(painter.width / 2, painter.height / 2),
@@ -113,9 +122,14 @@ class _CompassPainter extends CustomPainter {
     }
 
     canvas.drawCircle(center, radius * 0.075, fill);
-    canvas.drawCircle(center, radius * 0.036, Paint()..color = NavColors.parchment);
+    canvas.drawCircle(
+      center,
+      radius * 0.036,
+      Paint()..color = NavColors.parchment,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _CompassPainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(covariant _CompassPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

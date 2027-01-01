@@ -13,10 +13,18 @@ class SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text(title.toUpperCase(), style: NavTypography.accentTitle, textAlign: TextAlign.center),
+        Text(
+          title.toUpperCase(),
+          style: NavTypography.accentTitle,
+          textAlign: TextAlign.center,
+        ),
         if (caption != null) ...[
           const SizedBox(height: 4),
-          Text(caption!.toUpperCase(), style: NavTypography.caption, textAlign: TextAlign.center),
+          Text(
+            caption!.toUpperCase(),
+            style: NavTypography.caption,
+            textAlign: TextAlign.center,
+          ),
         ],
         const SizedBox(height: 10),
         const EngravedDivider(width: 180),

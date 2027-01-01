@@ -1,6 +1,8 @@
+import 'package:core_services/core_services.dart';
 import 'package:feature_navigator/feature_navigator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fakes.dart';
 
@@ -290,5 +292,79 @@ void main() {
     expect(state.busy, isFalse);
     expect(state.inRoom, isFalse);
     expect(state.error, 'No active ride found for that code');
+  });
+  test('hosting then leaving writes a completed ride to the logbook', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await AppPreferences.load();
+    final service = FakeRideRoomService();
+    final tracker = FakeLocationTracker();
+    addTearDown(service.close);
+    addTearDown(tracker.close);
+    final container = ProviderContainer(
+      overrides: [
+        rideRoomServiceProvider.overrideWithValue(service),
+        locationTrackerProvider.overrideWithValue(tracker),
+        appPreferencesProvider.overrideWithValue(prefs),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container
+        .read(rideSessionProvider.notifier)
+        .createRoom(roomName: 'Dune run', riderName: 'Arjun');
+    await pumpEventQueue();
+
+    var history = prefs.rideHistory;
+    expect(history, hasLength(1));
+    expect(history.first.code, 'ABC234');
+    expect(history.first.roomName, 'Sunday coastal run');
+    expect(history.first.role, 'host');
+    expect(history.first.endedAt, isNull);
+
+    await container.read(rideSessionProvider.notifier).leaveRoom();
+    await pumpEventQueue();
+
+    history = prefs.rideHistory;
+    expect(history, hasLength(1));
+    expect(history.first.endedAt, isNotNull);
+  });
+
+  test('joining records the ride as a rider and new rides come first',
+      () async {
+    SharedPreferences.setMockInitialValues({
+      'ride_history_v1': [
+        RideHistoryEntry(
+          code: 'OLD111',
+          roomName: 'Old hills',
+          role: 'host',
+          startedAt: DateTime(2026, 12, 30, 8),
+          endedAt: DateTime(2026, 12, 30, 9),
+        ).encode(),
+      ],
+    });
+    final prefs = await AppPreferences.load();
+    final service = FakeRideRoomService(userId: 'user-2');
+    final tracker = FakeLocationTracker();
+    addTearDown(service.close);
+    addTearDown(tracker.close);
+    final container = ProviderContainer(
+      overrides: [
+        rideRoomServiceProvider.overrideWithValue(service),
+        locationTrackerProvider.overrideWithValue(tracker),
+        appPreferencesProvider.overrideWithValue(prefs),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container
+        .read(rideSessionProvider.notifier)
+        .joinRoom(code: 'abc234', riderName: 'Meera');
+    await pumpEventQueue();
+
+    final history = prefs.rideHistory;
+    expect(history, hasLength(2));
+    expect(history.first.code, 'ABC234');
+    expect(history.first.role, 'rider');
+    expect(history.last.code, 'OLD111');
   });
 }

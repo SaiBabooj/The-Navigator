@@ -5,7 +5,11 @@ import '../typography.dart';
 
 /// Small status tag, e.g. "PHASE 1" or "LIVE".
 class NavBadge extends StatelessWidget {
-  const NavBadge({super.key, required this.label, this.color = NavColors.ochreDeep});
+  const NavBadge({
+    super.key,
+    required this.label,
+    this.color = NavColors.ochreDeep,
+  });
 
   final String label;
   final Color color;

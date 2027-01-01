@@ -45,7 +45,8 @@ class NavButton extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Text(
                 label.toUpperCase(),
-                style: NavTypography.labelLarge.copyWith(color: fg, letterSpacing: 1.3),
+                style: NavTypography.labelLarge
+                    .copyWith(color: fg, letterSpacing: 1.3),
                 maxLines: 1,
               ),
             ),
@@ -71,7 +72,11 @@ class NavButton extends StatelessWidget {
             blurRadius: 14,
             spreadRadius: -4,
           ),
-          BoxShadow(color: Color(0x664A3620), offset: Offset(0, 2), blurRadius: 0),
+          BoxShadow(
+            color: Color(0x664A3620),
+            offset: Offset(0, 2),
+            blurRadius: 0,
+          ),
         ],
       );
     } else if (isOutlined) {
@@ -80,7 +85,11 @@ class NavButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: NavColors.sepiaInk, width: 1.6),
         boxShadow: const [
-          BoxShadow(color: Color(0x334A3620), offset: Offset(0, 2), blurRadius: 0),
+          BoxShadow(
+            color: Color(0x334A3620),
+            offset: Offset(0, 2),
+            blurRadius: 0,
+          ),
         ],
       );
     } else {

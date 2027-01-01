@@ -2,12 +2,18 @@ import 'package:core_ui/core_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Landing overview reached from the map's brand chip: lists the four core
-/// segments and jumps straight into the matching shell tab.
+/// Landing overview reached from the brand chips: lists every surface and
+/// jumps straight into the matching shell tab.
 class StartPage extends StatelessWidget {
   const StartPage({super.key});
 
   static const _segments = [
+    (
+      '/home',
+      Icons.home_outlined,
+      'Home',
+      'Your launchpad: live ride, recent trips and quick actions',
+    ),
     (
       '/map',
       Icons.map_outlined,
@@ -16,20 +22,20 @@ class StartPage extends StatelessWidget {
     ),
     (
       '/navigator',
-      Icons.explore_outlined,
-      'Navigator',
+      Icons.two_wheeler_outlined,
+      'Ride',
       'Host a ride room with a shared live map',
     ),
     (
       '/qr-space',
       Icons.qr_code_2,
-      'QR Space',
+      'Scan',
       'Join a ride with one scan or a code',
     ),
     (
       '/request',
       Icons.people_alt_outlined,
-      'Request',
+      'Riders',
       'Find riders near you and reach out',
     ),
   ];
@@ -38,7 +44,7 @@ class StartPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return ParchmentScaffold(
       title: 'Start',
-      subtitle: 'Choose a core segment',
+      subtitle: 'Your road kit',
       showBack: true,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
@@ -62,6 +68,8 @@ class StartPage extends StatelessWidget {
                         ),
                       ),
                     ),
+                  const SizedBox(height: 6),
+                  const DuneRidge(height: 74),
                 ],
               ),
             ),
@@ -100,7 +108,7 @@ class _SegmentCard extends StatelessWidget {
           border: Border.all(color: NavColors.sepiaInk, width: 1.3),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x2E4A3620),
+              color: Color(0x2E3C2A18),
               offset: Offset(0, 4),
               blurRadius: 12,
               spreadRadius: -4,
@@ -123,7 +131,10 @@ class _SegmentCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: NavColors.rust.withValues(alpha: 0.12),
-                        border: Border.all(color: NavColors.inkLineStrong, width: 1),
+                        border: Border.all(
+                          color: NavColors.inkLineStrong,
+                          width: 1,
+                        ),
                       ),
                       child: Icon(icon, size: 25, color: NavColors.rust),
                     ),
@@ -132,14 +143,20 @@ class _SegmentCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(title.toUpperCase(), style: NavTypography.labelLarge),
+                          Text(
+                            title.toUpperCase(),
+                            style: NavTypography.labelLarge,
+                          ),
                           const SizedBox(height: 2),
                           Text(description, style: NavTypography.bodySmall),
                         ],
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(Icons.chevron_right, color: NavColors.sepiaInkSoft),
+                    const Icon(
+                      Icons.chevron_right,
+                      color: NavColors.sepiaInkSoft,
+                    ),
                   ],
                 ),
               ),

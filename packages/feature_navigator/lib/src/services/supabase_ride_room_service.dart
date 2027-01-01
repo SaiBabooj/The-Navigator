@@ -35,7 +35,9 @@ class SupabaseRideRoomService implements RideRoomService {
           'Ride rooms are not switched on yet — enable anonymous sign-in in Supabase',
         );
       }
-      throw const RideRoomException('Could not sign in to ride rooms — try again');
+      throw const RideRoomException(
+        'Could not sign in to ride rooms — try again',
+      );
     } catch (_) {
       throw const RideRoomException(
         'Could not reach the ride server — check your connection',
@@ -159,8 +161,10 @@ class SupabaseRideRoomService implements RideRoomService {
       try {
         final memberRows =
             await _client.from('room_members').select().eq('room_id', roomId);
-        final locationRows =
-            await _client.from('rider_locations').select().eq('room_id', roomId);
+        final locationRows = await _client
+            .from('rider_locations')
+            .select()
+            .eq('room_id', roomId);
         if (closed) return;
         for (final row in memberRows) {
           final userId = row['user_id'] as String;

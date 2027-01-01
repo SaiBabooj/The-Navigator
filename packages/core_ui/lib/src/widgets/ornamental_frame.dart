@@ -24,7 +24,10 @@ class OrnamentalFrame extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [background, Color.lerp(background, NavColors.parchment, 0.65)!],
+          colors: [
+            background,
+            Color.lerp(background, NavColors.parchment, 0.65)!,
+          ],
         ),
         boxShadow: const [
           BoxShadow(
@@ -33,7 +36,11 @@ class OrnamentalFrame extends StatelessWidget {
             blurRadius: 16,
             spreadRadius: -5,
           ),
-          BoxShadow(color: Color(0x334A3620), offset: Offset(0, 2), blurRadius: 0),
+          BoxShadow(
+            color: Color(0x334A3620),
+            offset: Offset(0, 2),
+            blurRadius: 0,
+          ),
         ],
       ),
       padding: const EdgeInsets.all(4),

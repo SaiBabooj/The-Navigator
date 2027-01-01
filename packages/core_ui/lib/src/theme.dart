@@ -51,6 +51,32 @@ abstract final class NavTheme {
         thickness: 1,
         space: 1,
       ),
+      switchTheme: SwitchThemeData(
+        thumbColor: const WidgetStatePropertyAll(NavColors.parchmentLight),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? NavColors.spice
+              : NavColors.parchmentShade,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? NavColors.spiceDeep
+              : NavColors.sepiaInkSoft,
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: NavColors.leather,
+        contentTextStyle: NavTypography.bodySmall.copyWith(
+          color: NavColors.parchmentLight,
+          fontWeight: FontWeight.w600,
+        ),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: NavColors.rust,
+        linearTrackColor: NavColors.inkLine,
+      ),
       splashFactory: InkRipple.splashFactory,
       highlightColor: NavColors.inkLine,
       textSelectionTheme: const TextSelectionThemeData(

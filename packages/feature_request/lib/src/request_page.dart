@@ -41,7 +41,10 @@ class RequestPage extends StatelessWidget {
                               NavColors.parchment.withValues(alpha: 0.4),
                             ],
                           ),
-                          border: Border.all(color: NavColors.sepiaInkSoft, width: 1.4),
+                          border: Border.all(
+                            color: NavColors.sepiaInkSoft,
+                            width: 1.4,
+                          ),
                           boxShadow: const [
                             BoxShadow(
                               color: Color(0x334A3620),

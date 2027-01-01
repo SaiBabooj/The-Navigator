@@ -26,7 +26,11 @@ class ParchmentBackground extends StatelessWidget {
               gradient: RadialGradient(
                 center: Alignment(-0.25, -0.55),
                 radius: 1.45,
-                colors: [NavColors.parchmentLight, NavColors.parchment, NavColors.parchmentDark],
+                colors: [
+                  NavColors.parchmentLight,
+                  NavColors.parchment,
+                  NavColors.parchmentDark,
+                ],
                 stops: [0.0, 0.62, 1.0],
               ),
             ),
@@ -73,7 +77,8 @@ class ParchmentGrainPainter extends CustomPainter {
       final y = random.nextDouble() * size.height;
       final length = 5 + random.nextDouble() * 12;
       final angle = random.nextDouble() * math.pi;
-      fibre.color = NavColors.sepiaInk.withValues(alpha: 0.02 + random.nextDouble() * 0.025);
+      fibre.color = NavColors.sepiaInk
+          .withValues(alpha: 0.02 + random.nextDouble() * 0.025);
       canvas.drawLine(
         Offset(x, y),
         Offset(x + math.cos(angle) * length, y + math.sin(angle) * length),
@@ -83,7 +88,10 @@ class ParchmentGrainPainter extends CustomPainter {
     final speck = Paint()..color = NavColors.sepiaInk.withValues(alpha: 0.045);
     for (var i = 0; i < count ~/ 4; i++) {
       canvas.drawCircle(
-        Offset(random.nextDouble() * size.width, random.nextDouble() * size.height),
+        Offset(
+          random.nextDouble() * size.width,
+          random.nextDouble() * size.height,
+        ),
         0.7 + random.nextDouble() * 0.6,
         speck,
       );
@@ -126,7 +134,11 @@ class OrnamentalCorners extends StatelessWidget {
 }
 
 class _CornerPainter extends CustomPainter {
-  _CornerPainter({required this.inset, required this.length, required this.color});
+  _CornerPainter({
+    required this.inset,
+    required this.length,
+    required this.color,
+  });
 
   final double inset;
   final double length;
@@ -164,5 +176,7 @@ class _CornerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CornerPainter oldDelegate) =>
-      oldDelegate.inset != inset || oldDelegate.length != length || oldDelegate.color != color;
+      oldDelegate.inset != inset ||
+      oldDelegate.length != length ||
+      oldDelegate.color != color;
 }

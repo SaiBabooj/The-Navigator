@@ -3,17 +3,27 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Root shell with the four module tabs. Each module stays independently routed.
+/// Root shell: Home plus the four ride modules, order tuned to what a rider
+/// reaches for first (where am I going → map → ride → scan → riders).
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   static const _destinations = [
+    (label: 'Home', icon: Icons.home_outlined, activeIcon: Icons.home),
     (label: 'Map', icon: Icons.map_outlined, activeIcon: Icons.map),
-    (label: 'Navigator', icon: Icons.explore_outlined, activeIcon: Icons.explore),
-    (label: 'QR Space', icon: Icons.qr_code_2_outlined, activeIcon: Icons.qr_code_2),
-    (label: 'Request', icon: Icons.people_alt_outlined, activeIcon: Icons.people_alt),
+    (
+      label: 'Ride',
+      icon: Icons.two_wheeler_outlined,
+      activeIcon: Icons.two_wheeler
+    ),
+    (label: 'Scan', icon: Icons.qr_code_scanner, activeIcon: Icons.qr_code_2),
+    (
+      label: 'Riders',
+      icon: Icons.people_alt_outlined,
+      activeIcon: Icons.people_alt
+    ),
   ];
 
   @override
@@ -49,13 +59,10 @@ class _ParchmentNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bottomPad = bottomInset > 0 ? bottomInset + 6 : 12.0;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        12,
-        0,
-        12,
-        MediaQuery.paddingOf(context).bottom.clamp(8.0, 24.0).toDouble(),
-      ),
+      padding: EdgeInsets.fromLTRB(12, 0, 12, bottomPad),
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
@@ -71,12 +78,16 @@ class _ParchmentNavBar extends StatelessWidget {
               ),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x404A3620),
+                  color: Color(0x403C2A18),
                   offset: Offset(0, 6),
                   blurRadius: 18,
                   spreadRadius: -6,
                 ),
-                BoxShadow(color: Color(0x384A3620), offset: Offset(0, 2), blurRadius: 0),
+                BoxShadow(
+                  color: Color(0x383C2A18),
+                  offset: Offset(0, 2),
+                  blurRadius: 0,
+                ),
               ],
             ),
             padding: const EdgeInsets.all(5),
@@ -100,7 +111,11 @@ class _ParchmentNavBar extends StatelessWidget {
 }
 
 class _NavTab extends StatelessWidget {
-  const _NavTab({required this.destination, required this.selected, required this.onTap});
+  const _NavTab({
+    required this.destination,
+    required this.selected,
+    required this.onTap,
+  });
 
   final ({String label, IconData icon, IconData activeIcon}) destination;
   final bool selected;
@@ -125,15 +140,19 @@ class _NavTab extends StatelessWidget {
                 ? const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFF5A4227), NavColors.sepiaInk, Color(0xFF3A2A18)],
+                    colors: [
+                      NavColors.spice,
+                      NavColors.spiceDeep,
+                      Color(0xFF6A2A10),
+                    ],
                   )
                 : null,
             boxShadow: selected
                 ? const [
                     BoxShadow(
-                      color: Color(0x404A3620),
+                      color: Color(0x4DC25A24),
                       offset: Offset(0, 3),
-                      blurRadius: 8,
+                      blurRadius: 9,
                       spreadRadius: -2,
                     ),
                   ]
@@ -151,13 +170,14 @@ class _NavTab extends StatelessWidget {
                     duration: NavMotion.medium,
                     switchInCurve: NavMotion.pop,
                     transitionBuilder: (child, animation) => ScaleTransition(
-                      scale: Tween<double>(begin: 0.8, end: 1).animate(animation),
+                      scale:
+                          Tween<double>(begin: 0.8, end: 1).animate(animation),
                       child: FadeTransition(opacity: animation, child: child),
                     ),
                     child: Icon(
                       selected ? destination.activeIcon : destination.icon,
                       key: ValueKey(selected),
-                      size: 23,
+                      size: 22,
                       color: color,
                     ),
                   ),
@@ -170,8 +190,8 @@ class _NavTab extends StatelessWidget {
                     style: NavTypography.caption.copyWith(
                       color: color,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                      fontSize: 11,
-                      letterSpacing: 0.7,
+                      fontSize: 10.5,
+                      letterSpacing: 0.6,
                       height: 1.1,
                     ),
                   ),

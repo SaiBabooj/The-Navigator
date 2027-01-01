@@ -104,7 +104,7 @@ class _JoinPageState extends ConsumerState<JoinPage> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/map');
+      context.go('/home');
     }
   }
 
@@ -200,10 +200,10 @@ class _JoinPageState extends ConsumerState<JoinPage> {
                             ),
                             const SizedBox(height: 10),
                             NavButton(
-                              label: 'Back to the map',
-                              icon: Icons.map_outlined,
+                              label: 'Back to Home',
+                              icon: Icons.home_outlined,
                               variant: NavButtonVariant.outlined,
-                              onPressed: () => context.go('/map'),
+                              onPressed: () => context.go('/home'),
                             ),
                           ],
                         ),

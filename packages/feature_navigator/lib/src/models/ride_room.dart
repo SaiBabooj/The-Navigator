@@ -28,8 +28,8 @@ class RideRoom {
       hostId: row['host_id'] as String,
       hostName: (row['host_name'] as String?) ?? 'Host',
       status: (row['status'] as String?) ?? 'active',
-      createdAt:
-          DateTime.tryParse((row['created_at'] as String?) ?? '') ?? DateTime.now(),
+      createdAt: DateTime.tryParse((row['created_at'] as String?) ?? '') ??
+          DateTime.now(),
     );
   }
 }

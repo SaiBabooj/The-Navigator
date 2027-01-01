@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:core_services/core_services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/ride_room.dart';
@@ -112,7 +113,10 @@ class RideSessionController extends StateNotifier<RideSessionState> {
     }
   }
 
-  Future<void> joinRoom({required String code, required String riderName}) async {
+  Future<void> joinRoom({
+    required String code,
+    required String riderName,
+  }) async {
     if (state.busy) return;
     final cleaned = code.trim().toUpperCase();
     if (cleaned.length != 6) {
@@ -123,8 +127,7 @@ class RideSessionController extends StateNotifier<RideSessionState> {
     state = _copy(busy: true, clearError: true, clearNotice: true);
     try {
       final service = _service;
-      final room =
-          await service.joinByCode(code: cleaned, displayName: rider);
+      final room = await service.joinByCode(code: cleaned, displayName: rider);
       final userId = await service.ensureSignedIn();
       if (!mounted) return;
       await _enterRoom(service, room, userId);
@@ -147,6 +150,7 @@ class RideSessionController extends StateNotifier<RideSessionState> {
   ) async {
     _disposeStreams();
     _leaving = false;
+    _recordRideStarted(room, isHost: room.hostId == userId);
     state = RideSessionState(room: room, myUserId: userId);
 
     _ridersSub = service.watchRiders(room.id).listen(
@@ -235,6 +239,7 @@ class RideSessionController extends StateNotifier<RideSessionState> {
     }
     if (!mounted) return;
     _leaving = false;
+    _recordRideEnded(room.code, riders: state.riders.length);
     state = const RideSessionState();
   }
 
@@ -263,14 +268,43 @@ class RideSessionController extends StateNotifier<RideSessionState> {
     _disposeStreams();
     if (!mounted) return;
     _leaving = false;
-    state = const RideSessionState(notice: 'Ride ended — your riders were told');
+    _recordRideEnded(room.code, riders: state.riders.length);
+    state =
+        const RideSessionState(notice: 'Ride ended — your riders were told');
   }
 
   Future<void> _handleRoomEnded(RideRoomService service, String roomId) async {
     _disposeStreams();
     if (!mounted) return;
+    final code = state.room?.code;
+    if (code != null) _recordRideEnded(code, riders: state.riders.length);
     state = const RideSessionState(notice: 'The host ended the ride');
     unawaited(_silent(service.leaveRoom(roomId)));
+  }
+
+  /// Best-effort local logbook writes so the Home page and Settings history
+  /// reflect real rides. Safe when preferences aren't provided (unit tests).
+  void _recordRideStarted(RideRoom room, {required bool isHost}) {
+    try {
+      final prefs = _ref.read(appPreferencesProvider);
+      unawaited(
+        prefs.recordRideStarted(
+          RideHistoryEntry(
+            code: room.code,
+            roomName: room.name,
+            role: isHost ? 'host' : 'rider',
+            startedAt: DateTime.now(),
+          ),
+        ),
+      );
+    } catch (_) {}
+  }
+
+  void _recordRideEnded(String code, {int? riders}) {
+    try {
+      final prefs = _ref.read(appPreferencesProvider);
+      unawaited(prefs.recordRideEnded(code: code, riders: riders));
+    } catch (_) {}
   }
 
   Future<void> _silent(Future<void> future) async {

@@ -5,9 +5,11 @@ import 'package:feature_request/feature_request.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'home/home_page.dart';
 import 'join/join_page.dart';
 import 'onboarding/onboarding_page.dart';
 import 'providers.dart';
+import 'settings/settings_page.dart';
 import 'shell/home_shell.dart';
 import 'start/start_page.dart';
 
@@ -30,7 +32,7 @@ String? rideInviteRedirect(Uri uri) {
 final routerProvider = Provider<GoRouter>((ref) {
   final preferences = ref.watch(appPreferencesProvider);
   return GoRouter(
-    initialLocation: preferences.hasSeenOnboarding ? '/map' : '/onboarding',
+    initialLocation: preferences.hasSeenOnboarding ? '/home' : '/onboarding',
     redirect: (context, state) => rideInviteRedirect(state.uri),
     routes: [
       GoRoute(
@@ -42,6 +44,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const StartPage(),
       ),
       GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
         path: '/join/:code',
         builder: (context, state) =>
             JoinPage(code: state.pathParameters['code']!),
@@ -50,6 +56,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, navigationShell) =>
             HomeShell(navigationShell: navigationShell),
         branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/home',
+                builder: (context, state) => const HomePage(),
+              ),
+            ],
+          ),
           StatefulShellBranch(
             routes: [
               GoRoute(

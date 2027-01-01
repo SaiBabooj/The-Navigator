@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:core_ui/core_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,8 +28,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   }
 
   Future<void> _finish() async {
+    unawaited(HapticFeedback.mediumImpact());
+    playSandstorm(context);
     await ref.read(appPreferencesProvider).markOnboardingSeen();
-    if (mounted) context.go('/map');
+    if (mounted) context.go('/home');
   }
 
   void _next() {
@@ -70,7 +75,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                           width: i == _index ? 26 : 8,
                           height: 8,
                           decoration: BoxDecoration(
-                            color: i == _index ? NavColors.sepiaInk : NavColors.parchmentShade,
+                            color: i == _index
+                                ? NavColors.sepiaInk
+                                : NavColors.parchmentShade,
                             borderRadius: BorderRadius.circular(4),
                           ),
                         ),
@@ -93,8 +100,12 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                       Expanded(
                         flex: 2,
                         child: NavButton(
-                          label: _index == _pageCount - 1 ? 'Start the Ride' : 'Next',
-                          icon: _index == _pageCount - 1 ? Icons.two_wheeler : Icons.arrow_forward,
+                          label: _index == _pageCount - 1
+                              ? 'Start the Ride'
+                              : 'Next',
+                          icon: _index == _pageCount - 1
+                              ? Icons.two_wheeler
+                              : Icons.arrow_forward,
                           onPressed: _next,
                         ),
                       ),
@@ -144,23 +155,45 @@ class _WelcomeStep extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           FadeSlideIn(
-            child: Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    NavColors.parchmentLight.withValues(alpha: 0.9),
-                    NavColors.ochre.withValues(alpha: 0.18),
-                    Colors.transparent,
-                  ],
-                  stops: const [0.35, 0.72, 1],
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: SizedBox(
+                  height: 224,
+                  width: double.infinity,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      const DuneScene(
+                        height: 224,
+                        sunAlignment: Alignment(0.4, -0.28),
+                      ),
+                      Center(
+                        child: Container(
+                          padding: const EdgeInsets.all(13),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color:
+                                NavColors.parchmentLight.withValues(alpha: 0.6),
+                            border: Border.all(
+                              color: NavColors.sepiaInk.withValues(alpha: 0.45),
+                              width: 1.2,
+                            ),
+                          ),
+                          child: const CompassMark(
+                            size: 86,
+                            color: NavColors.leather,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              child: const CompassMark(size: 148),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 22),
           const FadeSlideIn(
             delay: Duration(milliseconds: 70),
             child: Column(
@@ -189,7 +222,7 @@ class _WelcomeStep extends StatelessWidget {
             delay: Duration(milliseconds: 200),
             child: Text(
               'Built for bikers and road travellers. '
-              'Plan the ride, lead the group, and find fellow riders on the way.',
+              'Plan the route, lead the pack, and ride the dunes together.',
               style: NavTypography.bodyLarge,
               textAlign: TextAlign.center,
             ),
@@ -204,10 +237,19 @@ class _ToolsStep extends StatelessWidget {
   const _ToolsStep();
 
   static const _tools = [
+    (
+      Icons.home_outlined,
+      'Home',
+      'Your launchpad: live ride, recent trips, quick actions',
+    ),
     (Icons.map_outlined, 'Map', 'Plan trips and download maps for offline'),
-    (Icons.explore_outlined, 'Navigator', 'Host a ride room with a shared live map'),
-    (Icons.qr_code_2, 'QR Space', 'Join a ride with one scan or a code'),
-    (Icons.people_alt_outlined, 'Request', 'Find riders near you and reach out'),
+    (
+      Icons.two_wheeler_outlined,
+      'Ride',
+      'Host a ride room with a shared live map'
+    ),
+    (Icons.qr_code_2, 'Scan', 'Join a ride with one scan or a code'),
+    (Icons.people_alt_outlined, 'Riders', 'Find riders near you and reach out'),
   ];
 
   @override
@@ -216,15 +258,19 @@ class _ToolsStep extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SectionHeader(title: 'Four Tools', caption: 'One for every stretch of road'),
+          const SectionHeader(
+            title: 'Your Road Kit',
+            caption: 'Everything within one thumb',
+          ),
           const SizedBox(height: 16),
           for (var i = 0; i < _tools.length; i++)
             FadeSlideIn(
               delay: Duration(milliseconds: 50 * i),
               child: Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.only(bottom: 10),
                 child: OrnamentalFrame(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                   child: Row(
                     children: [
                       Container(
@@ -232,17 +278,24 @@ class _ToolsStep extends StatelessWidget {
                         height: 44,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: NavColors.sepiaInk.withValues(alpha: 0.08),
-                          border: Border.all(color: NavColors.inkLineStrong, width: 1),
+                          color: NavColors.rust.withValues(alpha: 0.1),
+                          border: Border.all(
+                            color: NavColors.inkLineStrong,
+                            width: 1,
+                          ),
                         ),
-                        child: Icon(_tools[i].$1, size: 24, color: NavColors.sepiaInk),
+                        child:
+                            Icon(_tools[i].$1, size: 24, color: NavColors.rust),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(_tools[i].$2.toUpperCase(), style: NavTypography.labelLarge),
+                            Text(
+                              _tools[i].$2.toUpperCase(),
+                              style: NavTypography.labelLarge,
+                            ),
                             Text(_tools[i].$3, style: NavTypography.bodySmall),
                           ],
                         ),
@@ -269,9 +322,10 @@ class _PermissionsStep extends StatelessWidget {
           'You decide when your position is shared.',
     ),
     (
-      Icons.notifications_outlined,
-      'Notifications',
-      'Room invites, rider requests, and group alerts during the ride.',
+      Icons.photo_camera_outlined,
+      'Camera',
+      'Only opens for QR Space, to scan the host\u2019s ride QR. '
+          'You can also join with a 6-character code instead.',
     ),
     (
       Icons.battery_charging_full,
@@ -287,7 +341,10 @@ class _PermissionsStep extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SectionHeader(title: 'Before You Ride', caption: 'What the app will ask for and why'),
+          const SectionHeader(
+            title: 'Before You Ride',
+            caption: 'What the app will ask for and why',
+          ),
           const SizedBox(height: 16),
           for (var i = 0; i < _items.length; i++)
             FadeSlideIn(
@@ -308,17 +365,28 @@ class _PermissionsStep extends StatelessWidget {
                         ),
                         borderRadius: BorderRadius.circular(14),
                         boxShadow: const [
-                          BoxShadow(color: Color(0x334A3620), offset: Offset(0, 2), blurRadius: 0),
+                          BoxShadow(
+                            color: Color(0x334A3620),
+                            offset: Offset(0, 2),
+                            blurRadius: 0,
+                          ),
                         ],
                       ),
-                      child: Icon(_items[i].$1, size: 24, color: NavColors.parchmentLight),
+                      child: Icon(
+                        _items[i].$1,
+                        size: 24,
+                        color: NavColors.parchmentLight,
+                      ),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(_items[i].$2.toUpperCase(), style: NavTypography.labelLarge),
+                          Text(
+                            _items[i].$2.toUpperCase(),
+                            style: NavTypography.labelLarge,
+                          ),
                           const SizedBox(height: 2),
                           Text(_items[i].$3, style: NavTypography.bodySmall),
                         ],
