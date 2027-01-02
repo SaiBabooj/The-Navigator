@@ -4,7 +4,7 @@ Landing page for The Navigator Android app: a single animated, scrolling page in
 
 ## Non-negotiables
 
-- **Download URL (stable, never change):** `https://github.com/SaiBabooj/The-Navigator/releases/latest/download/thenavigator-arm64.apk`
+- **Download URL (stable, never change):** `https://github.com/SaiBabooj/The-Navigator/releases/latest/download/Navigator.apk`
 - **Release manifest (read at runtime for the latest version / notes):** `https://raw.githubusercontent.com/SaiBabooj/The-Navigator/main/update/latest.json`
   Shape: `{ "versionName", "versionCode", "apkUrl", "notes", "publishedAt" }`
 - Do **not** edit `../app/`, `../update/`, or `../packages/` from website work — they are the Flutter app, release manifest, and a legacy-path mirror.

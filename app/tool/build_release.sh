@@ -29,9 +29,9 @@ flutter build apk --release --target-platform android-arm64 \
 OUT_DIR="$ROOT/apps/app/build/release"
 mkdir -p "$OUT_DIR"
 cp "$ROOT/apps/app/build/app/outputs/flutter-apk/app-release.apk" \
-  "$OUT_DIR/thenavigator-arm64.apk"
+  "$OUT_DIR/Navigator.apk"
 
 echo
-echo "Built v$VERSION_NAME ($VERSION_CODE) -> $OUT_DIR/thenavigator-arm64.apk"
-ls -lh "$OUT_DIR/thenavigator-arm64.apk"
-shasum -a 256 "$OUT_DIR/thenavigator-arm64.apk"
+echo "Built v$VERSION_NAME ($VERSION_CODE) -> $OUT_DIR/Navigator.apk"
+ls -lh "$OUT_DIR/Navigator.apk"
+shasum -a 256 "$OUT_DIR/Navigator.apk"

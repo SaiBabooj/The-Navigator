@@ -115,8 +115,8 @@ cd apps/app && flutter run
 
 ## Release & in-app updates
 
-- **Release build:** `tool/build_release.sh` (run from `app/`, needs JDK 21 and the gitignored `apps/app/android/key.properties` + `upload-keystore.jks`) → `apps/app/build/release/thenavigator-arm64.apk`. Version comes from `apps/app/pubspec.yaml` and is baked into the app as `APP_VERSION_NAME` / `APP_VERSION_CODE`.
-- **Publish:** create a GitHub Release tagged `vX.Y.Z` with asset name `thenavigator-arm64.apk` (`gh release create vX.Y.Z apps/app/build/release/thenavigator-arm64.apk --target main --latest`).
+- **Release build:** `tool/build_release.sh` (run from `app/`, needs JDK 21 and the gitignored `apps/app/android/key.properties` + `upload-keystore.jks`) → `apps/app/build/release/Navigator.apk`. Version comes from `apps/app/pubspec.yaml` and is baked into the app as `APP_VERSION_NAME` / `APP_VERSION_CODE`.
+- **Publish:** create a GitHub Release tagged `vX.Y.Z` with asset name `Navigator.apk` (`gh release create vX.Y.Z apps/app/build/release/Navigator.apk --target main --latest`).
 - **Update check:** shipped apps fetch `update/latest.json` from `main` after launch; if its `versionCode` is newer than the installed build they offer the update, download the APK via Android DownloadManager and open the package installer. Bump `version` in `apps/app/pubspec.yaml` **and** `update/latest.json` together for every release.
 - **Signing key:** keep `upload-keystore.jks` / `key.properties` out of git (public repo) and backed up — every future update must be signed with the same key.
 

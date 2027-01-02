@@ -13,7 +13,7 @@ const _systemChannel = MethodChannel('thenavigator/system');
 const _newerUpdate = UpdateInfo(
   versionName: '0.3.0',
   versionCode: 5,
-  apkUrl: 'https://github.com/SaiBabooj/The-Navigator/releases/download/v0.3.0/thenavigator-arm64.apk',
+  apkUrl: 'https://github.com/SaiBabooj/The-Navigator/releases/download/v0.3.0/Navigator.apk',
   notes: 'Faster charts and smoother dunes.',
   publishedAt: '2027-02-01',
 );
