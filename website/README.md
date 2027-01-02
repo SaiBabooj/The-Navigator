@@ -43,6 +43,8 @@ Or any static server (`npx serve website`). Open the page once with a fresh tab 
 
 ## Deploy on Vercel
 
+Live production: **https://the-navigator-woad.vercel.app** (project `the-navigator`, linked to this `website/` folder).
+
 The site is fully static and needs no build step:
 
 1. Vercel dashboard → **Add New → Project** → import `SaiBabooj/The-Navigator`.
