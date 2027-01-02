@@ -13,6 +13,11 @@ class AppPreferences {
   static const _rideHistoryKey = 'ride_history_v1';
   static const _graphicsSandKey = 'graphics_sand_v1';
   static const _graphicsSandstormsKey = 'graphics_sandstorms_v1';
+  static const _audioMusicKey = 'audio_music_enabled_v1';
+  static const _audioSoundsKey = 'audio_sounds_enabled_v1';
+  static const _audioTrackKey = 'audio_track_v1';
+  static const _audioMusicVolumeKey = 'audio_music_volume_v1';
+  static const _audioSfxVolumeKey = 'audio_sfx_volume_v1';
   static const _updateDismissedKey = 'update_dismissed_code_v1';
   static const _historyLimit = 20;
 
@@ -43,6 +48,35 @@ class AppPreferences {
 
   Future<void> setGraphicsSandstorms(bool enabled) =>
       _prefs.setBool(_graphicsSandstormsKey, enabled);
+
+  // Sound & music controls.
+  bool get audioMusicEnabled => _prefs.getBool(_audioMusicKey) ?? true;
+
+  Future<void> setAudioMusicEnabled(bool enabled) =>
+      _prefs.setBool(_audioMusicKey, enabled);
+
+  bool get audioSoundsEnabled => _prefs.getBool(_audioSoundsKey) ?? true;
+
+  Future<void> setAudioSoundsEnabled(bool enabled) =>
+      _prefs.setBool(_audioSoundsKey, enabled);
+
+  /// Name of the selected ambient track (`dune_drift` or `caravan_dusk`).
+  String get audioTrack => _prefs.getString(_audioTrackKey) ?? 'dune_drift';
+
+  Future<void> setAudioTrack(String track) =>
+      _prefs.setString(_audioTrackKey, track);
+
+  double get audioMusicVolume =>
+      (_prefs.getDouble(_audioMusicVolumeKey) ?? 0.45).clamp(0.0, 1.0);
+
+  Future<void> setAudioMusicVolume(double volume) =>
+      _prefs.setDouble(_audioMusicVolumeKey, volume.clamp(0.0, 1.0));
+
+  double get audioSfxVolume =>
+      (_prefs.getDouble(_audioSfxVolumeKey) ?? 0.6).clamp(0.0, 1.0);
+
+  Future<void> setAudioSfxVolume(double volume) =>
+      _prefs.setDouble(_audioSfxVolumeKey, volume.clamp(0.0, 1.0));
 
   // Update prompt: highest version code the rider chose to skip.
   int get dismissedUpdateCode => _prefs.getInt(_updateDismissedKey) ?? 0;

@@ -1,7 +1,7 @@
 name: navigator_app
 description: The Navigator - companion app for bikers and road travellers.
 publish_to: none
-version: 0.2.2+4
+version: 0.3.0+5
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -21,6 +21,7 @@ dependencies:
   feature_qrspace: ^0.1.0
   feature_request: ^0.1.0
   supabase_flutter: ^2.18.6
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -30,3 +31,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/audio/music/
+    - assets/audio/sfx/

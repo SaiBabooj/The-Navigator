@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'audio/audio_controller.dart';
 import 'router.dart';
 import 'settings/app_settings.dart';
 import 'update/update_dialog.dart';
@@ -18,7 +19,8 @@ class NavigatorApp extends ConsumerStatefulWidget {
   ConsumerState<NavigatorApp> createState() => _NavigatorAppState();
 }
 
-class _NavigatorAppState extends ConsumerState<NavigatorApp> {
+class _NavigatorAppState extends ConsumerState<NavigatorApp>
+    with WidgetsBindingObserver {
   static const _systemChannel = MethodChannel('thenavigator/system');
 
   final _sandstorm = SandstormController();
@@ -28,6 +30,10 @@ class _NavigatorAppState extends ConsumerState<NavigatorApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Eagerly create the audio controller so the ambient track starts with
+    // the app and follows the rider's saved sound settings.
+    ref.read(audioControllerProvider);
     _systemChannel.setMethodCallHandler(_onSystemCall);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_maybePromptForUpdate());
@@ -36,9 +42,15 @@ class _NavigatorAppState extends ConsumerState<NavigatorApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _systemChannel.setMethodCallHandler(null);
     _sandstorm.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    ref.read(audioControllerProvider.notifier).handleLifecycle(state);
   }
 
   Future<Object?> _onSystemCall(MethodCall call) async {
@@ -112,12 +124,18 @@ class _NavigatorAppState extends ConsumerState<NavigatorApp> {
           fx: fx,
           child: SandstormScope(
             controller: _sandstorm,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                child ?? const SizedBox.shrink(),
-                Positioned.fill(child: SandstormLayer(controller: _sandstorm)),
-              ],
+            child: NavSoundScope(
+              onCue: (cue) =>
+                  ref.read(audioControllerProvider.notifier).playCue(cue),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  child ?? const SizedBox.shrink(),
+                  Positioned.fill(
+                    child: SandstormLayer(controller: _sandstorm),
+                  ),
+                ],
+              ),
             ),
           ),
         );

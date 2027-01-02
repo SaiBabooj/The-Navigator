@@ -3,6 +3,7 @@ library;
 export 'src/colors.dart';
 export 'src/fx.dart';
 export 'src/motion.dart';
+export 'src/sound.dart';
 export 'src/theme.dart';
 export 'src/typography.dart';
 export 'src/widgets/compass_mark.dart';

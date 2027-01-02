@@ -5,10 +5,34 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navigator_app/src/app.dart';
+import 'package:navigator_app/src/audio/audio_controller.dart';
 import 'package:navigator_app/src/update/update_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _systemChannel = MethodChannel('thenavigator/system');
+
+class _SilentAudioBackend implements AudioBackend {
+  @override
+  Future<void> playMusic(String asset, {required double volume}) async {}
+
+  @override
+  Future<void> stopMusic() async {}
+
+  @override
+  Future<void> setMusicVolume(double volume) async {}
+
+  @override
+  Future<void> pauseMusic() async {}
+
+  @override
+  Future<void> resumeMusic() async {}
+
+  @override
+  Future<void> playSfx(String asset, {required double volume}) async {}
+
+  @override
+  Future<void> dispose() async {}
+}
 
 const _newerUpdate = UpdateInfo(
   versionName: '0.3.0',
@@ -67,6 +91,8 @@ Future<void> _pumpApp(
               const ColoredBox(color: Color(0xFFF4E8C8)),
         ),
         updateServiceProvider.overrideWithValue(service),
+        // Audio plugins need platform channels; keep playback silent in tests.
+        audioBackendProvider.overrideWithValue(_SilentAudioBackend()),
       ],
       child: const NavigatorApp(),
     ),

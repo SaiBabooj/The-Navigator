@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navigator_app/src/app.dart';
+import 'package:navigator_app/src/audio/audio_controller.dart';
 import 'package:navigator_app/src/update/update_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -19,6 +20,29 @@ class _NoUpdateService implements UpdateService {
 
   @override
   Future<String> install(UpdateInfo info) async => 'started';
+}
+
+class _SilentAudioBackend implements AudioBackend {
+  @override
+  Future<void> playMusic(String asset, {required double volume}) async {}
+
+  @override
+  Future<void> stopMusic() async {}
+
+  @override
+  Future<void> setMusicVolume(double volume) async {}
+
+  @override
+  Future<void> pauseMusic() async {}
+
+  @override
+  Future<void> resumeMusic() async {}
+
+  @override
+  Future<void> playSfx(String asset, {required double volume}) async {}
+
+  @override
+  Future<void> dispose() async {}
 }
 
 Future<void> _pumpApp(
@@ -49,6 +73,8 @@ Future<void> _pumpApp(
         ),
         // Never hit the network or show the update dialog in shell tests.
         updateServiceProvider.overrideWithValue(_NoUpdateService()),
+        // Audio plugins need platform channels; keep playback silent in tests.
+        audioBackendProvider.overrideWithValue(_SilentAudioBackend()),
       ],
       child: const NavigatorApp(),
     ),
@@ -289,6 +315,7 @@ void main() {
 
     expect(find.text('SETTINGS'), findsWidgets);
     expect(find.text('GRAPHICS & MOTION'), findsOneWidget);
+    expect(find.text('SOUND & MUSIC'), findsOneWidget);
     expect(find.text('PERMISSIONS'), findsOneWidget);
     expect(find.text('RIDE HISTORY'), findsOneWidget);
     expect(find.text('RIDER & APP'), findsOneWidget);
@@ -325,14 +352,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(prefs.getString('graphics_sand_v1'), 'off');
 
-    // Sandstorm toggle persists.
+    // Music, track and sound toggles persist.
+    expect(find.byType(Slider), findsNWidgets(2));
     final switches = find.byType(Switch);
-    expect(switches, findsOneWidget);
-    await tester.tap(switches.first);
+    expect(switches, findsNWidgets(3));
+    await tester.tap(switches.at(0));
     await tester.pumpAndSettle();
     expect(prefs.getBool('graphics_sandstorms_v1'), isTrue);
+    await tester.tap(switches.at(1));
+    await tester.pumpAndSettle();
+    expect(prefs.getBool('audio_music_enabled_v1'), isFalse);
+    await tester.tap(switches.at(2));
+    await tester.pumpAndSettle();
+    expect(prefs.getBool('audio_sounds_enabled_v1'), isFalse);
+    await tester.tap(find.text('CARAVAN DUSK'));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('audio_track_v1'), 'caravan_dusk');
 
     // History shows the logbook entry and clearing removes it.
+    await tester.scrollUntilVisible(
+      find.text('CLEAR HISTORY'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Dawn ridge run'), findsOneWidget);
     expect(find.textContaining('ABC234'), findsOneWidget);
     await tester.tap(find.text('CLEAR HISTORY'));
@@ -347,7 +390,11 @@ void main() {
     final field = find.byWidgetPredicate(
       (w) => w is TextField && w.decoration?.labelText == 'Rider name',
     );
+    await tester.ensureVisible(field);
+    await tester.pumpAndSettle();
     await tester.enterText(field, 'Arjun');
+    await tester.ensureVisible(find.widgetWithText(InkWell, 'SAVE'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(InkWell, 'SAVE'));
     await tester.pumpAndSettle();
     expect(prefs.getString('rider_name_v1'), 'Arjun');
@@ -357,6 +404,12 @@ void main() {
     await _pumpApp(tester, onboardingSeen: true);
 
     await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('REPLAY WELCOME'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('REPLAY WELCOME'));
     await tester.pumpAndSettle();

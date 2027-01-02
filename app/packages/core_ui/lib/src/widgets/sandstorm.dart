@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../colors.dart';
 import '../fx.dart';
+import '../sound.dart';
 
 /// Triggers a sandstorm sweep across the whole app. Attached to the app root.
 class SandstormController extends ChangeNotifier {
@@ -39,6 +40,7 @@ class SandstormScope extends InheritedWidget {
 void playSandstorm(BuildContext context, {bool force = false}) {
   if (!force && !NavFxScope.read(context).sandstorms) return;
   SandstormScope.maybeOf(context)?.sweep();
+  playNavCue(context, NavCue.sandstorm);
 }
 
 /// Full-screen overlay painting the sandstorm while it crosses.

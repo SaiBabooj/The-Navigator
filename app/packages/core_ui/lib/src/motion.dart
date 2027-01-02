@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'sound.dart';
+
 /// Shared motion durations and curves so every surface moves in one rhythm.
 abstract final class NavMotion {
   static const Duration fast = Duration(milliseconds: 140);
@@ -33,18 +35,47 @@ class PressScale extends StatefulWidget {
 
 class _PressScaleState extends State<PressScale> {
   bool _pressed = false;
+  Offset? _downPosition;
+  DateTime? _downAt;
 
   void _set(bool value) {
     if (!widget.enabled || _pressed == value) return;
     setState(() => _pressed = value);
   }
 
+  void _onDown(PointerDownEvent event) {
+    _downPosition = event.position;
+    _downAt = DateTime.now();
+    _set(true);
+  }
+
+  void _onUp(PointerUpEvent event) {
+    _set(false);
+    final start = _downPosition;
+    final at = _downAt;
+    _downPosition = null;
+    _downAt = null;
+    if (!widget.enabled || start == null || at == null) return;
+    // Only a stationary short press counts as a tap; scroll drags stay silent.
+    if ((event.position - start).distance > 18) return;
+    if (DateTime.now().difference(at) > const Duration(milliseconds: 700)) {
+      return;
+    }
+    playNavCue(context, NavCue.tap);
+  }
+
+  void _onCancel(PointerCancelEvent event) {
+    _downPosition = null;
+    _downAt = null;
+    _set(false);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Listener(
-      onPointerDown: (_) => _set(true),
-      onPointerUp: (_) => _set(false),
-      onPointerCancel: (_) => _set(false),
+      onPointerDown: _onDown,
+      onPointerUp: _onUp,
+      onPointerCancel: _onCancel,
       child: AnimatedScale(
         scale: _pressed ? widget.scale : 1,
         duration: const Duration(milliseconds: 110),

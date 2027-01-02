@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../audio/audio_controller.dart';
 import '../ride_history_format.dart';
 import '../services/system_permissions.dart';
 import '../update/update_service.dart';
@@ -128,7 +129,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
+            onPressed: () {
+              playNavCue(dialogContext, NavCue.tap);
+              Navigator.of(dialogContext).pop(false);
+            },
             child: Text(
               'CANCEL',
               style: NavTypography.caption.copyWith(
@@ -139,7 +143,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             ),
           ),
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
+            onPressed: () {
+              playNavCue(dialogContext, NavCue.tap);
+              Navigator.of(dialogContext).pop(true);
+            },
             child: Text(
               'CLEAR',
               style: NavTypography.caption.copyWith(
@@ -170,6 +177,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
   @override
   Widget build(BuildContext context) {
     final fx = ref.watch(navFxProvider);
+    final audio = ref.watch(audioControllerProvider);
     final history = ref.watch(rideHistoryProvider);
     final session = ref.watch(rideSessionProvider);
 
@@ -208,6 +216,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                             value: fx.sandstorms,
                             onChanged: (value) {
                               HapticFeedback.selectionClick();
+                              playNavCue(context, NavCue.tap);
                               ref
                                   .read(navFxProvider.notifier)
                                   .setSandstorms(value);
@@ -219,6 +228,73 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                     const SizedBox(height: 20),
                     FadeSlideIn(
                       delay: const Duration(milliseconds: 60),
+                      child: _SettingsSection(
+                        title: 'Sound & music',
+                        caption: 'A quiet score for the open road',
+                        children: [
+                          _ToggleRow(
+                            icon: Icons.music_note_outlined,
+                            title: 'Music',
+                            subtitle: 'Soft desert loops that never shout',
+                            value: audio.musicEnabled,
+                            onChanged: (value) {
+                              HapticFeedback.selectionClick();
+                              playNavCue(context, NavCue.tap);
+                              ref
+                                  .read(audioControllerProvider.notifier)
+                                  .setMusicEnabled(value);
+                            },
+                          ),
+                          const _SettingsDivider(),
+                          _TrackPicker(
+                            value: audio.track,
+                            onChanged: (track) {
+                              HapticFeedback.selectionClick();
+                              ref
+                                  .read(audioControllerProvider.notifier)
+                                  .setTrack(track);
+                            },
+                          ),
+                          const _SettingsDivider(),
+                          _VolumeRow(
+                            icon: Icons.volume_up_outlined,
+                            title: 'Music volume',
+                            value: audio.musicVolume,
+                            onChanged: (value) => ref
+                                .read(audioControllerProvider.notifier)
+                                .setMusicVolume(value),
+                          ),
+                          const _SettingsDivider(),
+                          _ToggleRow(
+                            icon: Icons.touch_app_outlined,
+                            title: 'Sounds',
+                            subtitle: 'Gentle taps and a soft sandstorm whoosh',
+                            value: audio.soundsEnabled,
+                            onChanged: (value) {
+                              HapticFeedback.selectionClick();
+                              ref
+                                  .read(audioControllerProvider.notifier)
+                                  .setSoundsEnabled(value);
+                              if (value) playNavCue(context, NavCue.tap);
+                            },
+                          ),
+                          const _SettingsDivider(),
+                          _VolumeRow(
+                            icon: Icons.graphic_eq,
+                            title: 'Sound effects volume',
+                            value: audio.sfxVolume,
+                            onChanged: (value) => ref
+                                .read(audioControllerProvider.notifier)
+                                .setSfxVolume(value),
+                            onChangeEnd: (_) =>
+                                playNavCue(context, NavCue.tap),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 120),
                       child: _SettingsSection(
                         title: 'Permissions',
                         caption: 'What the road asks of you',
@@ -253,7 +329,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                     ),
                     const SizedBox(height: 20),
                     FadeSlideIn(
-                      delay: const Duration(milliseconds: 120),
+                      delay: const Duration(milliseconds: 180),
                       child: _SettingsSection(
                         title: 'Ride history',
                         caption: 'Recent rooms on this device',
@@ -297,7 +373,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                     ),
                     const SizedBox(height: 20),
                     FadeSlideIn(
-                      delay: const Duration(milliseconds: 180),
+                      delay: const Duration(milliseconds: 240),
                       child: _SettingsSection(
                         title: 'Rider & app',
                         caption: 'Who you are on the road',
@@ -523,7 +599,7 @@ class _SandPicker extends StatelessWidget {
             children: [
               for (final option in _options)
                 Expanded(
-                  child: _SandOption(
+                  child: _SegmentOption(
                     label: option.$2,
                     selected: option.$1 == value,
                     onTap: () => onChanged(option.$1),
@@ -542,8 +618,57 @@ class _SandPicker extends StatelessWidget {
   }
 }
 
-class _SandOption extends StatelessWidget {
-  const _SandOption({
+class _TrackPicker extends StatelessWidget {
+  const _TrackPicker({required this.value, required this.onChanged});
+
+  final NavMusicTrack value;
+  final ValueChanged<NavMusicTrack> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'AMBIENT TRACK',
+          style: NavTypography.labelMedium.copyWith(
+            fontSize: 14,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            color: NavColors.sepiaInk.withValues(alpha: 0.06),
+            border: Border.all(color: NavColors.inkLineStrong, width: 1.1),
+          ),
+          child: Row(
+            children: [
+              for (final track in NavMusicTrack.values)
+                Expanded(
+                  child: _SegmentOption(
+                    label: track.title,
+                    selected: track == value,
+                    onTap: () => onChanged(track),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 9),
+        Text(
+          value.subtitle,
+          style: NavTypography.bodySmall.copyWith(fontSize: 14),
+        ),
+      ],
+    );
+  }
+}
+
+class _SegmentOption extends StatelessWidget {
+  const _SegmentOption({
     required this.label,
     required this.selected,
     required this.onTap,
@@ -604,6 +729,71 @@ class _SandOption extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _VolumeRow extends StatelessWidget {
+  const _VolumeRow({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+    this.onChangeEnd,
+  });
+
+  final IconData icon;
+  final String title;
+  final double value;
+  final ValueChanged<double> onChanged;
+  final ValueChanged<double>? onChangeEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    final clamped = value.clamp(0.0, 1.0);
+    final percent = '${(clamped * 100).round()}%';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            _IconDisc(icon: icon, color: NavColors.ochreDeep),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title.toUpperCase(),
+                style: NavTypography.labelMedium.copyWith(
+                  fontSize: 15,
+                  letterSpacing: 0.9,
+                ),
+              ),
+            ),
+            Text(
+              percent,
+              style: NavTypography.caption.copyWith(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: NavColors.sepiaInkSoft,
+              ),
+            ),
+          ],
+        ),
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            trackHeight: 4,
+            activeTrackColor: NavColors.spice,
+            inactiveTrackColor: NavColors.inkLineStrong,
+            thumbColor: NavColors.spiceDeep,
+            overlayColor: NavColors.spice.withValues(alpha: 0.14),
+          ),
+          child: Slider(
+            value: clamped,
+            onChanged: onChanged,
+            onChangeEnd: onChangeEnd,
+            semanticFormatterCallback: (v) => '${(v * 100).round()}%',
+          ),
+        ),
+      ],
     );
   }
 }

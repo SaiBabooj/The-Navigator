@@ -1,7 +1,7 @@
 {
-  "versionName": "0.2.2",
-  "versionCode": 4,
+  "versionName": "0.3.0",
+  "versionCode": 5,
   "apkUrl": "https://github.com/SaiBabooj/The-Navigator/releases/latest/download/Navigator.apk",
-  "notes": "The compass-bird launch screen now hands off to the app immediately — no extra pause.",
-  "publishedAt": "2027-01-02"
+  "notes": "A quiet Dune score for the open road — two ambient tracks, gentle tap and sandstorm sounds, and a new Sound & music section in Settings with track picker, toggles and volume sliders.",
+  "publishedAt": "2027-01-03"
 }

@@ -40,7 +40,10 @@ Future<bool?> showUpdateDialog(BuildContext context, {required UpdateInfo info})
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
+          onPressed: () {
+            playNavCue(dialogContext, NavCue.tap);
+            Navigator.of(dialogContext).pop(false);
+          },
           child: Text(
             'LATER',
             style: NavTypography.caption.copyWith(
@@ -51,7 +54,10 @@ Future<bool?> showUpdateDialog(BuildContext context, {required UpdateInfo info})
           ),
         ),
         TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
+          onPressed: () {
+            playNavCue(dialogContext, NavCue.tap);
+            Navigator.of(dialogContext).pop(true);
+          },
           child: Text(
             'UPDATE',
             style: NavTypography.caption.copyWith(

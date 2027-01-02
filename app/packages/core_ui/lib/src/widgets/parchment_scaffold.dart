@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../colors.dart';
+import '../sound.dart';
 import '../typography.dart';
 import 'engraved_divider.dart';
 import 'parchment_backdrop.dart';
@@ -112,7 +113,12 @@ class PressableIcon extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: onPressed,
+        onTap: onPressed == null
+            ? null
+            : () {
+                playNavCue(context, NavCue.tap);
+                onPressed!();
+              },
         child: Padding(
           padding: const EdgeInsets.all(9),
           child: Icon(icon, size: size, color: color),
