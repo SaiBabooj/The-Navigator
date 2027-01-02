@@ -7,9 +7,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:navigator_app/src/app.dart';
+import 'package:navigator_app/src/update/update_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _systemChannel = MethodChannel('thenavigator/system');
+
+class _NoUpdateService implements UpdateService {
+  @override
+  Future<UpdateInfo?> checkForUpdate({required int currentVersionCode}) async =>
+      null;
+
+  @override
+  Future<String> install(UpdateInfo info) async => 'started';
+}
 
 Future<void> _pumpApp(
   WidgetTester tester, {
@@ -38,6 +48,8 @@ Future<void> _pumpApp(
           (context, {required onMapCreated, required onStyleLoaded}) =>
               const ColoredBox(color: Color(0xFFF4E8C8)),
         ),
+        // Never hit the network or show the update dialog in shell tests.
+        updateServiceProvider.overrideWithValue(_NoUpdateService()),
       ],
       child: const NavigatorApp(),
     ),

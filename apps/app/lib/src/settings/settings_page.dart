@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ride_history_format.dart';
 import '../services/system_permissions.dart';
+import '../update/update_service.dart';
 import 'app_settings.dart';
 
 /// Control room for the rider: graphics & motion, system permissions, the
@@ -391,7 +392,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                                       ),
                                     ),
                                     Text(
-                                      'v0.1.0 · Phase 3 · Charts for the open '
+                                      'v$appVersionName · Charts for the open '
                                       'road',
                                       style: NavTypography.caption.copyWith(
                                         fontSize: 12.5,

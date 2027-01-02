@@ -4,6 +4,7 @@ import 'package:feature_qrspace/feature_qrspace.dart';
 import 'package:feature_request/feature_request.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'home/home_page.dart';
 import 'join/join_page.dart';
@@ -29,9 +30,14 @@ String? rideInviteRedirect(Uri uri) {
   return null;
 }
 
+final rootNavigatorKeyProvider = Provider<GlobalKey<NavigatorState>>(
+  (ref) => GlobalKey<NavigatorState>(debugLabel: 'root'),
+);
+
 final routerProvider = Provider<GoRouter>((ref) {
   final preferences = ref.watch(appPreferencesProvider);
   return GoRouter(
+    navigatorKey: ref.watch(rootNavigatorKeyProvider),
     initialLocation: preferences.hasSeenOnboarding ? '/home' : '/onboarding',
     redirect: (context, state) => rideInviteRedirect(state.uri),
     routes: [

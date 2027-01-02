@@ -14,6 +14,7 @@ class AppPreferences {
   static const _graphicsSandKey = 'graphics_sand_v1';
   static const _graphicsSandstormsKey = 'graphics_sandstorms_v1';
   static const _graphicsLaunchKey = 'graphics_launch_animation_v1';
+  static const _updateDismissedKey = 'update_dismissed_code_v1';
   static const _historyLimit = 20;
 
   static Future<AppPreferences> load() async {
@@ -49,6 +50,12 @@ class AppPreferences {
 
   Future<void> setGraphicsLaunchAnimation(bool enabled) =>
       _prefs.setBool(_graphicsLaunchKey, enabled);
+
+  // Update prompt: highest version code the rider chose to skip.
+  int get dismissedUpdateCode => _prefs.getInt(_updateDismissedKey) ?? 0;
+
+  Future<void> setDismissedUpdateCode(int versionCode) =>
+      _prefs.setInt(_updateDismissedKey, versionCode);
 
   // Ride history logbook (newest first).
   List<RideHistoryEntry> get rideHistory {
