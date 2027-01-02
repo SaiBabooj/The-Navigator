@@ -665,8 +665,9 @@
 
   /* ======================================================================
      Dune soundscape — procedural ambient music + UI sounds (Web Audio only,
-     no audio files). Mirrors the app's desert mood: low D drone, drifting
-     wind, slow phrygian pad swells, distant plucked bells, soft sub pulse.
+     no audio files). Evolving desert score: low D drone, drifting wind, slow
+     phrygian pad swells, ney-style lead phrases, tribal frame-drum groove
+     that swells in and recedes, oud-like pluck runs and a soft sub pulse.
      ====================================================================== */
 
   var DuneAudio = (function () {
@@ -677,12 +678,18 @@
     var sfxGain = null;
     var noiseBuf = null;
     var echo = null;
+    var drumBus = null;
     var muted = false;
     var ambientStarted = false;
     var padTimer = 0;
     var bellTimer = 0;
     var subTimer = 0;
+    var leadTimer = 0;
+    var drumTimer = 0;
     var padIndex = 0;
+    var leadIndex = 0;
+    var drumCycle = 0;
+    var lastLeadFreq = 0;
 
     try { muted = localStorage.getItem('nav_sound') === 'off'; } catch (e) {}
 
@@ -694,6 +701,38 @@
       [110.00, 164.81, 261.63, 329.63]
     ];
     var SCALE = [293.66, 311.13, 349.23, 392.00, 440.00, 523.25, 587.33];
+    // Lead scale adds Bb: D Eb F G A Bb C D
+    var LEAD_SCALE = [293.66, 311.13, 349.23, 392.00, 440.00, 466.16, 523.25, 587.33];
+    // [scale degree, beats] motifs, cycled with variation
+    var MOTIFS = [
+      [[4, 1.5], [3, 0.75], [2, 1.5], [1, 0.75], [0, 2.6]],
+      [[0, 1], [1, 0.5], [2, 1.5], [4, 1.5], [3, 0.75], [2, 2.2]],
+      [[2, 1.2], [4, 1.6], [5, 0.8], [4, 0.8], [3, 1.1], [2, 2.4]],
+      [[4, 1.2], [5, 0.6], [4, 0.9], [2, 1.2], [1, 0.8], [0, 2.6]],
+      [[3, 0.9], [4, 1.4], [6, 1.6], [5, 0.8], [4, 1.2], [3, 2.2]]
+    ];
+    var BEAT = 60 / 62;
+    var DRUM_BAR = BEAT * 16;
+    // Slow 2-bar tribal groove: [beat offset, velocity]
+    var DRUM_LOW = [
+      [0, 1], [0.75, 0.55], [3, 0.9], [4, 0.75], [4.75, 0.5], [6.5, 0.65],
+      [8, 1], [8.75, 0.55], [10.5, 0.85], [12, 0.8], [12.75, 0.5], [14, 0.7]
+    ];
+    var DRUM_RIM = [
+      [1.5, 0.5], [2.5, 0.35], [5.5, 0.45], [7.25, 0.3],
+      [9.5, 0.5], [11, 0.4], [13.25, 0.45], [15.25, 0.35]
+    ];
+
+    function panConnect(node, dest, amount) {
+      if (ctx.createStereoPanner) {
+        var p = ctx.createStereoPanner();
+        p.pan.value = amount || 0;
+        node.connect(p);
+        p.connect(dest);
+      } else {
+        node.connect(dest);
+      }
+    }
 
     function makeNoise(seconds) {
       var len = Math.floor(ctx.sampleRate * seconds);
@@ -770,13 +809,18 @@
       echo.connect(wet);
       wet.connect(ambientGain);
 
+      // Drum bus: the groove fades in and out across cycles.
+      drumBus = ctx.createGain();
+      drumBus.gain.value = 0.0001;
+      drumBus.connect(ambientGain);
+
       wind.start();
       windLfo.start();
       windLfo2.start();
       droneLfo.start();
     }
 
-    function padSwell(freq, t0, dur, vol) {
+    function padSwell(freq, t0, dur, vol, pan) {
       var lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
       lp.frequency.value = 820;
@@ -787,7 +831,7 @@
       g.gain.setValueAtTime(vol, t0 + dur - 4.5);
       g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
       lp.connect(g);
-      g.connect(ambientGain);
+      panConnect(g, ambientGain, pan);
       var o1 = ctx.createOscillator();
       o1.type = 'triangle';
       o1.frequency.value = freq;
@@ -804,7 +848,7 @@
       o2.stop(t0 + dur + 0.1);
     }
 
-    function pluck(freq, t0, vol) {
+    function pluck(freq, t0, vol, pan) {
       var lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
       lp.frequency.setValueAtTime(2400, t0);
@@ -814,7 +858,7 @@
       g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.2);
       lp.connect(g);
-      g.connect(ambientGain);
+      panConnect(g, ambientGain, pan);
       g.connect(echo);
       var o1 = ctx.createOscillator();
       o1.type = 'triangle';
@@ -833,20 +877,169 @@
       o2.stop(t0 + 3.4);
     }
 
+    function leadNote(freq, t0, dur, vol, pan) {
+      var lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 1450;
+      lp.Q.value = 0.5;
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.3, dur * 0.4));
+      g.gain.setValueAtTime(vol, t0 + Math.max(0.32, dur - 0.22));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.4);
+      lp.connect(g);
+      panConnect(g, ambientGain, pan);
+      var o1 = ctx.createOscillator();
+      o1.type = 'sine';
+      var o2 = ctx.createOscillator();
+      o2.type = 'triangle';
+      var o2g = ctx.createGain();
+      o2g.gain.value = 0.24;
+      // Legato glide from the previous note, like a ney player slurring.
+      var from = lastLeadFreq > 0 ? lastLeadFreq : freq;
+      o1.frequency.setValueAtTime(from, t0);
+      o1.frequency.exponentialRampToValueAtTime(freq, t0 + 0.11);
+      o2.frequency.setValueAtTime(from, t0);
+      o2.frequency.exponentialRampToValueAtTime(freq, t0 + 0.11);
+      lastLeadFreq = freq;
+      var vib = ctx.createOscillator();
+      vib.frequency.value = 5.1;
+      var vibGain = ctx.createGain();
+      vibGain.gain.setValueAtTime(0, t0);
+      vibGain.gain.linearRampToValueAtTime(freq * 0.0055, t0 + dur * 0.8);
+      vib.connect(vibGain);
+      vibGain.connect(o1.frequency);
+      vibGain.connect(o2.frequency);
+      o1.connect(lp);
+      o2.connect(o2g);
+      o2g.connect(lp);
+      var end = t0 + dur + 0.5;
+      o1.start(t0);
+      o2.start(t0);
+      vib.start(t0);
+      o1.stop(end);
+      o2.stop(end);
+      vib.stop(end);
+    }
+
+    function scheduleLead() {
+      if (!ctx || muted || document.hidden) return;
+      var motif = MOTIFS[leadIndex % MOTIFS.length];
+      leadIndex++;
+      var t = ctx.currentTime + 0.35;
+      var pan = leadIndex % 2 ? 0.22 : -0.22;
+      // Soft breath before the phrase for the flute feel.
+      var n = ctx.createBufferSource();
+      n.buffer = noiseBuf;
+      var bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1100;
+      bp.Q.value = 0.7;
+      var ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.0001, t);
+      ng.gain.linearRampToValueAtTime(0.022, t + 0.25);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+      n.connect(bp);
+      bp.connect(ng);
+      panConnect(ng, ambientGain, pan * 0.5);
+      n.start(t, Math.random() * 1.2, 0.85);
+      motif.forEach(function (step) {
+        var dur = step[1] * BEAT * 0.92;
+        leadNote(LEAD_SCALE[step[0]], t, dur, 0.06, pan);
+        t += dur + 0.06;
+      });
+    }
+
+    function lowDrum(t0, vel) {
+      var o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(96, t0);
+      o.frequency.exponentialRampToValueAtTime(44, t0 + 0.2);
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.12 * vel, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
+      o.connect(g);
+      g.connect(drumBus);
+      o.start(t0);
+      o.stop(t0 + 0.6);
+      var n = ctx.createBufferSource();
+      n.buffer = noiseBuf;
+      var lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 160;
+      var ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.055 * vel, t0);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+      n.connect(lp);
+      lp.connect(ng);
+      ng.connect(drumBus);
+      n.start(t0, Math.random() * 1.5, 0.25);
+    }
+
+    function rim(t0, vel) {
+      var n = ctx.createBufferSource();
+      n.buffer = noiseBuf;
+      var bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 880 + Math.random() * 320;
+      bp.Q.value = 2.4;
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.05 * vel, t0 + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.1);
+      n.connect(bp);
+      bp.connect(g);
+      g.connect(drumBus);
+      n.start(t0, Math.random() * 1.5, 0.14);
+    }
+
+    // 4-cycle arrangement: 1 quiet cycle (pads/lead), 3 groove cycles,
+    // with an accelerating rim fill on the third.
+    function scheduleDrumCycle() {
+      if (!ctx) return;
+      var active = drumCycle % 4 !== 0 && !muted && !document.hidden;
+      var t0 = ctx.currentTime + 0.08;
+      if (drumBus) {
+        drumBus.gain.cancelScheduledValues(t0);
+        drumBus.gain.setTargetAtTime(active ? 0.95 : 0.0001, t0, active ? 1.2 : 0.6);
+      }
+      if (active) {
+        DRUM_LOW.forEach(function (hit) { lowDrum(t0 + hit[0] * BEAT, hit[1]); });
+        DRUM_RIM.forEach(function (hit) { rim(t0 + hit[0] * BEAT, hit[1]); });
+        if (drumCycle % 4 === 2) {
+          [[15, 0.3], [15.25, 0.4], [15.5, 0.55], [15.75, 0.7]].forEach(function (hit) {
+            rim(t0 + hit[0] * BEAT, hit[1]);
+          });
+        }
+      }
+      drumCycle++;
+      drumTimer = setTimeout(scheduleDrumCycle, DRUM_BAR * 1000);
+    }
+
     function schedulePad() {
       if (!ctx || muted || document.hidden) return;
       var chord = CHORDS[padIndex % CHORDS.length];
       padIndex++;
       var t0 = ctx.currentTime + 0.25;
-      chord.forEach(function (freq, i) { padSwell(freq, t0 + i * 0.35, 14, 0.026); });
+      var spread = [-0.28, 0.22, 0.32, -0.2];
+      chord.forEach(function (freq, i) { padSwell(freq, t0 + i * 0.35, 14, 0.028, spread[i] || 0); });
     }
 
     function scheduleBell() {
       if (!ctx || muted || document.hidden) return;
       var t0 = ctx.currentTime + 0.3;
-      pluck(SCALE[Math.floor(Math.random() * SCALE.length)], t0, 0.055);
-      if (Math.random() < 0.3) {
-        pluck(SCALE[Math.floor(Math.random() * SCALE.length)], t0 + 0.55, 0.04);
+      // Now and then a short oud-like arpeggio run instead of a single bell.
+      if (Math.random() < 0.22) {
+        var run = Math.random() < 0.5 ? [2, 4, 5, 6] : [6, 5, 4, 2];
+        run.forEach(function (deg, i) {
+          pluck(SCALE[deg], t0 + i * 0.28, 0.036, -0.3 + i * 0.2);
+        });
+        return;
+      }
+      pluck(SCALE[Math.floor(Math.random() * SCALE.length)], t0, 0.055, Math.random() * 0.7 - 0.35);
+      if (Math.random() < 0.35) {
+        pluck(SCALE[Math.floor(Math.random() * SCALE.length)], t0 + 0.55, 0.04, Math.random() * 0.7 - 0.35);
       }
     }
 
@@ -870,6 +1063,7 @@
     function loopPad() { schedulePad(); padTimer = setTimeout(loopPad, 11000); }
     function loopBell() { scheduleBell(); bellTimer = setTimeout(loopBell, 7500 + Math.random() * 7500); }
     function loopSub() { scheduleSub(); subTimer = setTimeout(loopSub, 9000 + Math.random() * 4000); }
+    function loopLead() { scheduleLead(); leadTimer = setTimeout(loopLead, 14000 + Math.random() * 7000); }
 
     function startAmbient() {
       if (ambientStarted || !ctx) return;
@@ -878,6 +1072,8 @@
       padTimer = setTimeout(loopPad, 11000);
       bellTimer = setTimeout(loopBell, 2600);
       subTimer = setTimeout(loopSub, 1200);
+      leadTimer = setTimeout(loopLead, 6500);
+      scheduleDrumCycle();
     }
 
     function init() {
