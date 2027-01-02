@@ -2,6 +2,24 @@
 
 Companion app for bikers and road travellers — plan the ride, lead a group on a shared map, join by QR, and reach nearby riders. Built with a parchment-map aesthetic and glance-readable typography.
 
+## Repository layout
+
+```
+.
+├── app/                      # Flutter app monorepo (Dart pub workspace)
+│   ├── apps/app/             # navigator_app — main Flutter app
+│   ├── packages/             # core_ui, core_services, feature_* modules
+│   ├── supabase/             # SQL migrations for the Supabase project
+│   ├── tool/build_release.sh # signed release APK builder
+│   └── pubspec.yaml          # workspace root
+├── website/                  # landing page (separate build; see website/README.md)
+├── update/latest.json        # release manifest fetched by shipped apps
+├── packages/feature_map/assets/map/parchment_style.json  # legacy URL mirror for v0.2.0 installs
+└── .github/workflows/ci.yaml
+```
+
+Paths below are written relative to `app/` unless they start with `app/`, `website/` or `update/`.
+
 ## Modules
 
 | Module | Package | Responsibility | Phase |
@@ -11,7 +29,7 @@ Companion app for bikers and road travellers — plan the ride, lead a group on 
 | QR Space | `packages/feature_qrspace` | Join a room via QR scan, code entry, deep links | 3 |
 | Request | `packages/feature_request` | Visibility-based nearby rider discovery, messaging, voicemail | 4 |
 
-Shared packages:
+Shared packages (all under `app/`):
 
 - `packages/core_ui` — parchment design system (palette, typography, widgets)
 - `packages/core_services` — shared services (preferences now; location/connectivity/storage in later phases)
@@ -44,7 +62,7 @@ Each feature module is fully independent (own package, own pubspec) so future de
 - **Place search:** OpenStreetMap Nominatim (debounced), results added as trip stops.
 - **Trip planning:** stops are routed with the OSRM demo server; the route stores geometry plus precomputed turn-by-turn steps for later offline navigation.
 - **Saved trips:** stored on device with Drift (SQLite); load a saved trip back onto the map.
-- **Offline maps:** frame an area on screen and download it as a MapLibre offline region. MapLibre needs the style by URL, so `kParchmentStyleUrl` points at the bundled `parchment_style.json` in this public repo (`main` branch) — push asset changes before testing downloads. Stored areas can be reviewed by size and deleted.
+- **Offline maps:** frame an area on screen and download it as a MapLibre offline region. MapLibre needs the style by URL, so `kParchmentStyleUrl` points at the bundled `parchment_style.json` in this public repo (`app/packages/feature_map/assets/map/`, `main` branch) — push asset changes before testing downloads. `packages/feature_map/assets/map/parchment_style.json` at the repository root is a frozen mirror kept only so v0.2.0 installs (which request the old path) keep working; it can be removed once everyone is on a newer release.
 - Android builds need **JDK 21** (MapLibre Android SDK requirement); set `JAVA_HOME` to a JDK 21 install before building.
 
 ## Navigator module (Phase 2)
@@ -80,8 +98,9 @@ Each feature module is fully independent (own package, own pubspec) so future de
 ## Development
 
 ```bash
-# one-time
-flutter pub get   # from repo root — resolves the whole workspace
+# one-time (workspace root is app/)
+cd app
+flutter pub get   # resolves the whole workspace
 
 # quality gates
 dart analyze
@@ -94,22 +113,16 @@ cd packages/feature_map && dart run build_runner build
 cd apps/app && flutter run
 ```
 
-## Structure
+## Release & in-app updates
 
-```
-.
-├── apps/
-│   └── app/                  # navigator_app — main Flutter app
-├── packages/
-│   ├── core_ui/              # design system (theme, fonts, widgets)
-│   ├── core_services/        # shared services
-│   ├── feature_map/
-│   ├── feature_navigator/
-│   ├── feature_qrspace/
-│   └── feature_request/
-├── .github/workflows/ci.yaml
-└── pubspec.yaml              # workspace root
-```
+- **Release build:** `tool/build_release.sh` (run from `app/`, needs JDK 21 and the gitignored `apps/app/android/key.properties` + `upload-keystore.jks`) → `apps/app/build/release/thenavigator-arm64.apk`. Version comes from `apps/app/pubspec.yaml` and is baked into the app as `APP_VERSION_NAME` / `APP_VERSION_CODE`.
+- **Publish:** create a GitHub Release tagged `vX.Y.Z` with asset name `thenavigator-arm64.apk` (`gh release create vX.Y.Z apps/app/build/release/thenavigator-arm64.apk --target main --latest`).
+- **Update check:** shipped apps fetch `update/latest.json` from `main` after launch; if its `versionCode` is newer than the installed build they offer the update, download the APK via Android DownloadManager and open the package installer. Bump `version` in `apps/app/pubspec.yaml` **and** `update/latest.json` together for every release.
+- **Signing key:** keep `upload-keystore.jks` / `key.properties` out of git (public repo) and backed up — every future update must be signed with the same key.
+
+## Website
+
+`website/` holds the landing page (download button + visuals) — see `website/README.md` for the URL and design contract.
 
 ## Design language
 

@@ -9,4 +9,4 @@ const String kParchmentStyleAsset =
 /// from the public repo; push asset changes before using offline downloads.
 const String kParchmentStyleUrl =
     'https://raw.githubusercontent.com/SaiBabooj/The-Navigator/main/'
-    'packages/feature_map/assets/map/parchment_style.json';
+    'app/packages/feature_map/assets/map/parchment_style.json';
