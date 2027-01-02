@@ -24,7 +24,7 @@ Landing page for The Navigator Android app: a single animated, scrolling page in
 
 - `index.html` — the whole page (semantic markup; static fallback text matches the current manifest).
 - `styles.css` — all styling, design tokens, responsive rules, reduced-motion overrides.
-- `main.js` — canvas Dune hero scene, sandstorm sweep, launch-curtain intro, manifest loader, pull-to-refresh, scroll reveal. No dependencies, no analytics.
+- `main.js` — canvas Dune hero scene, sandstorm sweep, launch-curtain intro, procedural Dune soundscape (Web Audio ambient music + click/whoosh effects), manifest loader, pull-to-refresh, scroll reveal. No dependencies, no analytics, no audio files.
 - `assets/` — self-hosted fonts and brand emblem. Nothing is loaded from third-party origins.
 - `vercel.json` — cache + security headers for Vercel hosting.
 
@@ -39,6 +39,8 @@ python3 -m http.server 4173
 ```
 
 Or any static server (`npx serve website`). Open the page once with a fresh tab to see the intro curtain; it is shown once per browser session and is skippable with tap / key / scroll. Sandstorm sweep fires on any Download click, on the emblem/brand link, on "Refresh charts", and on a pull-down gesture at the top of the page on touch screens. With `prefers-reduced-motion: reduce`, particles, parallax, the sweep and the intro are all disabled.
+
+Sound: the Dune ambient score is synthesised live with the Web Audio API (D drone, wind, slow phrygian pad swells, distant plucked bells, soft sub pulse) and starts after the first click/tap/keypress, since browsers block audio before a gesture. Every click gets a soft parchment tick, primary actions get a thump, and the sandstorm sweep whooshes in time with the curtain. The speaker button in the nav mutes/unmutes everything; the choice is saved in `localStorage` (`nav_sound`).
 
 ## Deploy on Vercel
 

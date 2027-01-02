@@ -3,6 +3,7 @@
    - Sandstorm sweep (mirrors core_ui sandstorm.dart)
    - First-visit launch curtain (mirrors core_ui launch_curtain.dart)
    - Release manifest + download wiring
+   - Procedural Dune soundscape (Web Audio: ambient music + click/whoosh SFX)
 */
 
 (function () {
@@ -318,6 +319,7 @@
 
   function playSandstorm() {
     if (prefersReduced() || !storm.canvas) return;
+    DuneAudio.whoosh();
     cancelAnimationFrame(storm.raf);
     sizeStorm();
     storm.canvas.classList.add('is-active');
@@ -418,6 +420,7 @@
   function initDownload() {
     document.querySelectorAll('.js-download').forEach(function (link) {
       link.addEventListener('click', function () {
+        DuneAudio.cta();
         playSandstorm();
         link.classList.remove('is-launching');
         // Force reflow so the glow can replay on rapid clicks.
@@ -435,6 +438,7 @@
     var refreshBtn = document.getElementById('refreshBtn');
     if (refreshBtn) {
       refreshBtn.addEventListener('click', function () {
+        DuneAudio.cta();
         playSandstorm();
         refreshBtn.classList.add('is-spinning');
         setManifestStatus('READING THE LATEST CHARTS\u2026', true);
@@ -461,6 +465,7 @@
     var startY = null;
     var pullDist = 0;
     var pulling = false;
+    var armed = false;
 
     function isBlocked() {
       return !!(introEl && !introEl.hidden);
@@ -470,6 +475,7 @@
       pulling = false;
       startY = null;
       pullDist = 0;
+      armed = false;
       hint.classList.remove('is-active');
       hint.style.setProperty('--pull', '0');
       hintText.textContent = 'PULL TO RAISE A SANDSTORM';
@@ -491,6 +497,12 @@
       if (dy <= 0) { reset(); return; }
       pullDist = Math.min(dy * 0.55, 110);
       var progress = pullDist / THRESHOLD;
+      if (pullDist >= THRESHOLD && !armed) {
+        armed = true;
+        DuneAudio.chime();
+      } else if (pullDist < THRESHOLD) {
+        armed = false;
+      }
       hint.classList.add('is-active');
       hint.style.setProperty('--pull', String(clamp(progress, 0, 1.4)));
       hintText.textContent = pullDist >= THRESHOLD ? 'RELEASE THE SANDSTORM' : 'PULL TO RAISE A SANDSTORM';
@@ -652,6 +664,449 @@
   }
 
   /* ======================================================================
+     Dune soundscape — procedural ambient music + UI sounds (Web Audio only,
+     no audio files). Mirrors the app's desert mood: low D drone, drifting
+     wind, slow phrygian pad swells, distant plucked bells, soft sub pulse.
+     ====================================================================== */
+
+  var DuneAudio = (function () {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var ctx = null;
+    var master = null;
+    var ambientGain = null;
+    var sfxGain = null;
+    var noiseBuf = null;
+    var echo = null;
+    var muted = false;
+    var ambientStarted = false;
+    var padTimer = 0;
+    var bellTimer = 0;
+    var subTimer = 0;
+    var padIndex = 0;
+
+    try { muted = localStorage.getItem('nav_sound') === 'off'; } catch (e) {}
+
+    // D phrygian colour: D A D A → D A Eb F → C G C Eb → A E C E
+    var CHORDS = [
+      [146.83, 220.00, 293.66, 440.00],
+      [146.83, 220.00, 311.13, 349.23],
+      [130.81, 196.00, 261.63, 311.13],
+      [110.00, 164.81, 261.63, 329.63]
+    ];
+    var SCALE = [293.66, 311.13, 349.23, 392.00, 440.00, 523.25, 587.33];
+
+    function makeNoise(seconds) {
+      var len = Math.floor(ctx.sampleRate * seconds);
+      var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      var data = buf.getChannelData(0);
+      var last = 0;
+      for (var i = 0; i < len; i++) {
+        last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+        data[i] = last * 3.2;
+      }
+      return buf;
+    }
+
+    function buildAmbient() {
+      // Desert wind: brown noise through a slowly wandering band-pass.
+      var wind = ctx.createBufferSource();
+      wind.buffer = noiseBuf;
+      wind.loop = true;
+      var windFilter = ctx.createBiquadFilter();
+      windFilter.type = 'bandpass';
+      windFilter.frequency.value = 420;
+      windFilter.Q.value = 0.7;
+      var windGain = ctx.createGain();
+      windGain.gain.value = 0.05;
+      wind.connect(windFilter);
+      windFilter.connect(windGain);
+      windGain.connect(ambientGain);
+      var windLfo = ctx.createOscillator();
+      windLfo.frequency.value = 0.06;
+      var windLfoGain = ctx.createGain();
+      windLfoGain.gain.value = 210;
+      windLfo.connect(windLfoGain);
+      windLfoGain.connect(windFilter.frequency);
+      var windLfo2 = ctx.createOscillator();
+      windLfo2.frequency.value = 0.09;
+      var windLfo2Gain = ctx.createGain();
+      windLfo2Gain.gain.value = 0.02;
+      windLfo2.connect(windLfo2Gain);
+      windLfo2Gain.connect(windGain.gain);
+
+      // Low D drone with a breathing low-pass.
+      var droneFilter = ctx.createBiquadFilter();
+      droneFilter.type = 'lowpass';
+      droneFilter.frequency.value = 175;
+      droneFilter.Q.value = 0.8;
+      var droneGain = ctx.createGain();
+      droneGain.gain.value = 0.055;
+      droneFilter.connect(droneGain);
+      droneGain.connect(ambientGain);
+      [73.42, 73.42, 110.0].forEach(function (freq, i) {
+        var osc = ctx.createOscillator();
+        osc.type = i === 2 ? 'sine' : 'sawtooth';
+        osc.frequency.value = freq;
+        osc.detune.value = i === 0 ? -6 : (i === 1 ? 6 : 0);
+        osc.connect(droneFilter);
+        osc.start();
+      });
+      var droneLfo = ctx.createOscillator();
+      droneLfo.frequency.value = 0.045;
+      var droneLfoGain = ctx.createGain();
+      droneLfoGain.gain.value = 70;
+      droneLfo.connect(droneLfoGain);
+      droneLfoGain.connect(droneFilter.frequency);
+
+      // Shared echo for the distant plucks.
+      echo = ctx.createDelay(1.0);
+      echo.delayTime.value = 0.42;
+      var feedback = ctx.createGain();
+      feedback.gain.value = 0.36;
+      var wet = ctx.createGain();
+      wet.gain.value = 0.35;
+      echo.connect(feedback);
+      feedback.connect(echo);
+      echo.connect(wet);
+      wet.connect(ambientGain);
+
+      wind.start();
+      windLfo.start();
+      windLfo2.start();
+      droneLfo.start();
+    }
+
+    function padSwell(freq, t0, dur, vol) {
+      var lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 820;
+      lp.Q.value = 0.4;
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol, t0 + 3.8);
+      g.gain.setValueAtTime(vol, t0 + dur - 4.5);
+      g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+      lp.connect(g);
+      g.connect(ambientGain);
+      var o1 = ctx.createOscillator();
+      o1.type = 'triangle';
+      o1.frequency.value = freq;
+      o1.detune.value = -4;
+      var o2 = ctx.createOscillator();
+      o2.type = 'sine';
+      o2.frequency.value = freq;
+      o2.detune.value = 5;
+      o1.connect(lp);
+      o2.connect(lp);
+      o1.start(t0);
+      o2.start(t0);
+      o1.stop(t0 + dur + 0.1);
+      o2.stop(t0 + dur + 0.1);
+    }
+
+    function pluck(freq, t0, vol) {
+      var lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2400, t0);
+      lp.frequency.exponentialRampToValueAtTime(420, t0 + 1.8);
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.2);
+      lp.connect(g);
+      g.connect(ambientGain);
+      g.connect(echo);
+      var o1 = ctx.createOscillator();
+      o1.type = 'triangle';
+      o1.frequency.value = freq;
+      var o2 = ctx.createOscillator();
+      o2.type = 'sine';
+      o2.frequency.value = freq * 2;
+      var o2g = ctx.createGain();
+      o2g.gain.value = 0.28;
+      o1.connect(lp);
+      o2.connect(o2g);
+      o2g.connect(lp);
+      o1.start(t0);
+      o2.start(t0);
+      o1.stop(t0 + 3.4);
+      o2.stop(t0 + 3.4);
+    }
+
+    function schedulePad() {
+      if (!ctx || muted || document.hidden) return;
+      var chord = CHORDS[padIndex % CHORDS.length];
+      padIndex++;
+      var t0 = ctx.currentTime + 0.25;
+      chord.forEach(function (freq, i) { padSwell(freq, t0 + i * 0.35, 14, 0.026); });
+    }
+
+    function scheduleBell() {
+      if (!ctx || muted || document.hidden) return;
+      var t0 = ctx.currentTime + 0.3;
+      pluck(SCALE[Math.floor(Math.random() * SCALE.length)], t0, 0.055);
+      if (Math.random() < 0.3) {
+        pluck(SCALE[Math.floor(Math.random() * SCALE.length)], t0 + 0.55, 0.04);
+      }
+    }
+
+    function scheduleSub() {
+      if (!ctx || muted || document.hidden) return;
+      var t0 = ctx.currentTime + 0.2;
+      var osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(52, t0);
+      osc.frequency.exponentialRampToValueAtTime(38, t0 + 2.4);
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.085, t0 + 1.1);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.2);
+      osc.connect(g);
+      g.connect(ambientGain);
+      osc.start(t0);
+      osc.stop(t0 + 3.4);
+    }
+
+    function loopPad() { schedulePad(); padTimer = setTimeout(loopPad, 11000); }
+    function loopBell() { scheduleBell(); bellTimer = setTimeout(loopBell, 7500 + Math.random() * 7500); }
+    function loopSub() { scheduleSub(); subTimer = setTimeout(loopSub, 9000 + Math.random() * 4000); }
+
+    function startAmbient() {
+      if (ambientStarted || !ctx) return;
+      ambientStarted = true;
+      schedulePad();
+      padTimer = setTimeout(loopPad, 11000);
+      bellTimer = setTimeout(loopBell, 2600);
+      subTimer = setTimeout(loopSub, 1200);
+    }
+
+    function init() {
+      if (ctx || !AC) return;
+      try { ctx = new AC(); } catch (e) { ctx = null; return; }
+      var comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -18;
+      comp.knee.value = 20;
+      comp.ratio.value = 4;
+      comp.attack.value = 0.01;
+      comp.release.value = 0.25;
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : 0.9;
+      master.connect(comp);
+      comp.connect(ctx.destination);
+      ambientGain = ctx.createGain();
+      ambientGain.gain.value = 1;
+      ambientGain.connect(master);
+      sfxGain = ctx.createGain();
+      sfxGain.gain.value = 0.9;
+      sfxGain.connect(master);
+      noiseBuf = makeNoise(2.5);
+      buildAmbient();
+    }
+
+    function unlock() {
+      if (!AC) return;
+      if (!ctx) init();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') {
+        try { ctx.resume(); } catch (e) {}
+      }
+      if (!muted) startAmbient();
+    }
+
+    function setMuted(next) {
+      muted = !!next;
+      try { localStorage.setItem('nav_sound', muted ? 'off' : 'on'); } catch (e) {}
+      if (ctx && master) {
+        var t = ctx.currentTime;
+        master.gain.cancelScheduledValues(t);
+        master.gain.setTargetAtTime(muted ? 0 : 0.9, t, 0.04);
+      }
+      if (!muted) unlock();
+    }
+
+    function tick() {
+      if (!ctx || muted) return;
+      var t = ctx.currentTime + 0.005;
+      var o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(540, t);
+      o.frequency.exponentialRampToValueAtTime(280, t + 0.055);
+      var og = ctx.createGain();
+      og.gain.setValueAtTime(0.0001, t);
+      og.gain.linearRampToValueAtTime(0.05, t + 0.004);
+      og.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+      o.connect(og);
+      og.connect(sfxGain);
+      o.start(t);
+      o.stop(t + 0.09);
+      var n = ctx.createBufferSource();
+      n.buffer = noiseBuf;
+      var bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1500;
+      bp.Q.value = 1.4;
+      var ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.05, t);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+      n.connect(bp);
+      bp.connect(ng);
+      ng.connect(sfxGain);
+      n.start(t, Math.random() * 1.5, 0.06);
+    }
+
+    function cta() {
+      if (!ctx || muted) return;
+      var t = ctx.currentTime + 0.005;
+      var o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(150, t);
+      o.frequency.exponentialRampToValueAtTime(52, t + 0.18);
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.16, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      o.connect(g);
+      g.connect(sfxGain);
+      o.start(t);
+      o.stop(t + 0.3);
+      var n = ctx.createBufferSource();
+      n.buffer = noiseBuf;
+      n.loop = true;
+      var bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = 0.9;
+      bp.frequency.setValueAtTime(320, t);
+      bp.frequency.exponentialRampToValueAtTime(1500, t + 0.16);
+      bp.frequency.exponentialRampToValueAtTime(420, t + 0.34);
+      var ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.0001, t);
+      ng.gain.linearRampToValueAtTime(0.1, t + 0.06);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+      n.connect(bp);
+      bp.connect(ng);
+      ng.connect(sfxGain);
+      n.start(t);
+      n.stop(t + 0.4);
+    }
+
+    function whoosh() {
+      if (!ctx || muted) return;
+      var t = ctx.currentTime + 0.01;
+      var n = ctx.createBufferSource();
+      n.buffer = noiseBuf;
+      n.loop = true;
+      var bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = 1.1;
+      bp.frequency.setValueAtTime(240, t);
+      bp.frequency.exponentialRampToValueAtTime(1400, t + 0.42);
+      bp.frequency.exponentialRampToValueAtTime(220, t + 0.95);
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.17, t + 0.33);
+      g.gain.linearRampToValueAtTime(0.0001, t + 0.95);
+      n.connect(bp);
+      bp.connect(g);
+      if (ctx.createStereoPanner) {
+        var pan = ctx.createStereoPanner();
+        pan.pan.setValueAtTime(-0.7, t);
+        pan.pan.linearRampToValueAtTime(0.7, t + 0.9);
+        g.connect(pan);
+        pan.connect(sfxGain);
+      } else {
+        g.connect(sfxGain);
+      }
+      n.start(t);
+      n.stop(t + 1.0);
+    }
+
+    function chime() {
+      if (!ctx || muted) return;
+      var t = ctx.currentTime + 0.01;
+      [[587.33, 0], [880.0, 0.07]].forEach(function (pair) {
+        var t0 = t + pair[1];
+        var o = ctx.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = pair[0];
+        var g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(0.06, t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9);
+        o.connect(g);
+        g.connect(sfxGain);
+        o.start(t0);
+        o.stop(t0 + 1.0);
+      });
+    }
+
+    return {
+      unlock: unlock,
+      setMuted: setMuted,
+      isMuted: function () { return muted; },
+      pause: function () { if (ctx && ctx.state === 'running') { try { ctx.suspend(); } catch (e) {} } },
+      resume: function () { if (ctx && !muted && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} } },
+      tick: tick,
+      cta: cta,
+      whoosh: whoosh,
+      chime: chime
+    };
+  })();
+
+  function initSound() {
+    var btn = document.getElementById('soundToggle');
+
+    function refresh() {
+      if (!btn) return;
+      var on = !DuneAudio.isMuted();
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.setAttribute('aria-label', on ? 'Sound on — tap to mute' : 'Sound off — tap to unmute');
+      btn.setAttribute('title', on ? 'Sound on' : 'Sound off');
+    }
+    refresh();
+
+    // Browsers only allow audio after a gesture: unlock + start ambient on the first one.
+    function onFirstGesture() { DuneAudio.unlock(); }
+    document.addEventListener('pointerdown', onFirstGesture, { capture: true, passive: true });
+    document.addEventListener('keydown', onFirstGesture, { capture: true, passive: true });
+
+    // Every click gets a soft parchment tap; primary actions own their bigger sound.
+    document.addEventListener('pointerdown', function (e) {
+      if (DuneAudio.isMuted()) return;
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest('#soundToggle, .js-download, #brandLink, #refreshBtn')) return;
+      DuneAudio.tick();
+    }, { capture: true, passive: true });
+
+    // Keyboard activation (Enter/Space) fires click with detail 0, no pointerdown.
+    document.addEventListener('click', function (e) {
+      if (e.detail !== 0 || DuneAudio.isMuted()) return;
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest('#soundToggle, .js-download, #brandLink, #refreshBtn')) return;
+      DuneAudio.tick();
+    }, true);
+
+    if (btn) {
+      btn.addEventListener('click', function () {
+        if (DuneAudio.isMuted()) {
+          DuneAudio.setMuted(false);
+          DuneAudio.chime();
+        } else {
+          DuneAudio.tick();
+          DuneAudio.setMuted(true);
+        }
+        refresh();
+      });
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) DuneAudio.pause();
+      else DuneAudio.resume();
+    });
+  }
+
+  /* ======================================================================
      Nav state + scroll reveal
      ====================================================================== */
 
@@ -697,6 +1152,7 @@
 
   initSandstorm();
   initHeroScene();
+  initSound();
   initDownload();
   initPullRefresh();
   initNav();
