@@ -55,7 +55,6 @@ Future<void> _pumpApp(
     'onboarding_seen_v1': true,
     'graphics_sand_v1': 'off',
     'graphics_sandstorms_v1': false,
-    'graphics_launch_animation_v1': false,
     ...prefs,
   });
   final preferences = await AppPreferences.load();

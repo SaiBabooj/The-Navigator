@@ -22,7 +22,7 @@ class DuneScene extends StatefulWidget {
   final double height;
   final BorderRadius borderRadius;
 
-  /// Dusk uses the deep desert-night sky (launch curtain); dawn is warm sand.
+  /// Dusk uses the deep desert-night sky; dawn is warm sand.
   final bool dusk;
   final Alignment sunAlignment;
   final double streaks;

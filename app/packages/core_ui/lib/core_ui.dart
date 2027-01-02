@@ -8,7 +8,6 @@ export 'src/typography.dart';
 export 'src/widgets/compass_mark.dart';
 export 'src/widgets/dune_scene.dart';
 export 'src/widgets/engraved_divider.dart';
-export 'src/widgets/launch_curtain.dart';
 export 'src/widgets/nav_button.dart';
 export 'src/widgets/nav_badge.dart';
 export 'src/widgets/ornamental_frame.dart';

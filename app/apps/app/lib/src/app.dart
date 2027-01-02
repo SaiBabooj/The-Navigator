@@ -23,19 +23,15 @@ class _NavigatorAppState extends ConsumerState<NavigatorApp> {
 
   final _sandstorm = SandstormController();
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
-  late bool _showCurtain;
   bool _updateCheckStarted = false;
 
   @override
   void initState() {
     super.initState();
-    _showCurtain = ref.read(appPreferencesProvider).graphicsLaunchAnimation;
     _systemChannel.setMethodCallHandler(_onSystemCall);
-    if (!_showCurtain) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        unawaited(_maybePromptForUpdate());
-      });
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_maybePromptForUpdate());
+    });
   }
 
   @override
@@ -120,13 +116,6 @@ class _NavigatorAppState extends ConsumerState<NavigatorApp> {
               fit: StackFit.expand,
               children: [
                 child ?? const SizedBox.shrink(),
-                if (_showCurtain)
-                  LaunchCurtain(
-                    onFinished: () {
-                      if (mounted) setState(() => _showCurtain = false);
-                      unawaited(_maybePromptForUpdate());
-                    },
-                  ),
                 Positioned.fill(child: SandstormLayer(controller: _sandstorm)),
               ],
             ),

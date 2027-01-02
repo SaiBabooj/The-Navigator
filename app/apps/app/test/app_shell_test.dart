@@ -35,7 +35,6 @@ Future<void> _pumpApp(
     // Keep ambient FX off so pumpAndSettle can settle; FX have their own tests.
     'graphics_sand_v1': 'off',
     'graphics_sandstorms_v1': false,
-    'graphics_launch_animation_v1': false,
     ...prefs,
   });
   final preferences = await AppPreferences.load();
@@ -215,50 +214,6 @@ void main() {
     expect(find.text('Dusted off — all caught up'), findsOneWidget);
   });
 
-  testWidgets('launch curtain plays on cold start and can be skipped',
-      (tester) async {
-    await _pumpApp(
-      tester,
-      onboardingSeen: true,
-      prefs: {'graphics_launch_animation_v1': true},
-      settle: false,
-    );
-    for (var i = 0; i < 8; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-
-    expect(find.text('TAP TO SKIP'), findsOneWidget);
-    expect(find.text('THE NAVIGATOR'), findsWidgets);
-
-    await tester.tap(find.text('TAP TO SKIP'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump();
-    expect(find.text('TAP TO SKIP'), findsNothing);
-
-    await tester.pumpAndSettle();
-    expect(find.text('WHERE TO, RIDER?'), findsOneWidget);
-  });
-
-  testWidgets('launch curtain lifts away on its own', (tester) async {
-    await _pumpApp(
-      tester,
-      onboardingSeen: true,
-      prefs: {'graphics_launch_animation_v1': true},
-      settle: false,
-    );
-    await tester.pump();
-    expect(find.text('TAP TO SKIP'), findsOneWidget);
-
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    await tester.pumpAndSettle();
-    expect(find.text('TAP TO SKIP'), findsNothing);
-    expect(find.text('WHERE TO, RIDER?'), findsOneWidget);
-  });
-
   testWidgets('home lists recent rides and tapping one reopens the invite',
       (tester) async {
     await _pumpApp(
@@ -370,15 +325,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(prefs.getString('graphics_sand_v1'), 'off');
 
-    // Sandstorm and launch-animation toggles persist.
+    // Sandstorm toggle persists.
     final switches = find.byType(Switch);
-    expect(switches, findsNWidgets(2));
-    await tester.tap(switches.at(0));
+    expect(switches, findsOneWidget);
+    await tester.tap(switches.first);
     await tester.pumpAndSettle();
     expect(prefs.getBool('graphics_sandstorms_v1'), isTrue);
-    await tester.tap(switches.at(1));
-    await tester.pumpAndSettle();
-    expect(prefs.getBool('graphics_launch_animation_v1'), isTrue);
 
     // History shows the logbook entry and clearing removes it.
     expect(find.text('Dawn ridge run'), findsOneWidget);

@@ -11,7 +11,6 @@ NavFx navFxFromPreferences(AppPreferences prefs) {
   return NavFx(
     sand: sand,
     sandstorms: prefs.graphicsSandstorms,
-    entryAnimations: prefs.graphicsLaunchAnimation,
   );
 }
 
@@ -29,11 +28,6 @@ class NavFxController extends StateNotifier<NavFx> {
   void setSandstorms(bool enabled) {
     state = state.copyWith(sandstorms: enabled);
     _prefs.setGraphicsSandstorms(enabled);
-  }
-
-  void setEntryAnimations(bool enabled) {
-    state = state.copyWith(entryAnimations: enabled);
-    _prefs.setGraphicsLaunchAnimation(enabled);
   }
 }
 

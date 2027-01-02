@@ -19,6 +19,8 @@ Future<void> main() async {
   } catch (_) {
     // Ride rooms stay unavailable, but the rest of the app still boots offline.
   }
+  // Keep the native compass-bird launch screen up for one extra second.
+  await Future<void>.delayed(const Duration(seconds: 1));
   runApp(
     ProviderScope(
       overrides: [

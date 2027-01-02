@@ -18,7 +18,6 @@ Landing page for The Navigator Android app: a single animated, scrolling page in
 - Colour tokens and look: `../app/packages/core_ui/lib/src/colors.dart` (`NavColors`) and `../app/packages/core_ui/lib/src/typography.dart`.
 - Animations to echo from the app:
   - `../app/packages/core_ui/lib/src/widgets/dune_scene.dart` — parallax dune ridges, sun glow, wind streaks, dust motes.
-  - `../app/packages/core_ui/lib/src/widgets/launch_curtain.dart` — cold-start reveal curtain.
   - `../app/packages/core_ui/lib/src/widgets/sandstorm.dart` — sandstorm sweep used for the in-app pull-to-refresh.
 
 ## Files

@@ -213,19 +213,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                                   .setSandstorms(value);
                             },
                           ),
-                          const _SettingsDivider(),
-                          _ToggleRow(
-                            icon: Icons.play_circle_outline,
-                            title: 'Launch animation',
-                            subtitle: 'Plays on every cold start',
-                            value: fx.entryAnimations,
-                            onChanged: (value) {
-                              HapticFeedback.selectionClick();
-                              ref
-                                  .read(navFxProvider.notifier)
-                                  .setEntryAnimations(value);
-                            },
-                          ),
                         ],
                       ),
                     ),

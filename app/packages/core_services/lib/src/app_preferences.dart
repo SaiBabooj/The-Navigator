@@ -13,7 +13,6 @@ class AppPreferences {
   static const _rideHistoryKey = 'ride_history_v1';
   static const _graphicsSandKey = 'graphics_sand_v1';
   static const _graphicsSandstormsKey = 'graphics_sandstorms_v1';
-  static const _graphicsLaunchKey = 'graphics_launch_animation_v1';
   static const _updateDismissedKey = 'update_dismissed_code_v1';
   static const _historyLimit = 20;
 
@@ -44,12 +43,6 @@ class AppPreferences {
 
   Future<void> setGraphicsSandstorms(bool enabled) =>
       _prefs.setBool(_graphicsSandstormsKey, enabled);
-
-  bool get graphicsLaunchAnimation =>
-      _prefs.getBool(_graphicsLaunchKey) ?? true;
-
-  Future<void> setGraphicsLaunchAnimation(bool enabled) =>
-      _prefs.setBool(_graphicsLaunchKey, enabled);
 
   // Update prompt: highest version code the rider chose to skip.
   int get dismissedUpdateCode => _prefs.getInt(_updateDismissedKey) ?? 0;
