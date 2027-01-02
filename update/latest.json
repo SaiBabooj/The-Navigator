@@ -1,7 +1,7 @@
 {
-  "versionName": "0.2.1",
-  "versionCode": 3,
+  "versionName": "0.2.2",
+  "versionCode": 4,
   "apkUrl": "https://github.com/SaiBabooj/The-Navigator/releases/latest/download/Navigator.apk",
-  "notes": "Cold starts now show only the compass-bird launch screen, held one extra second — the second in-app launch window is gone.",
+  "notes": "The compass-bird launch screen now hands off to the app immediately — no extra pause.",
   "publishedAt": "2027-01-02"
 }
